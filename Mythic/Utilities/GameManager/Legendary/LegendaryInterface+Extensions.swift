@@ -266,7 +266,7 @@ extension Legendary {
         let clientID: String
         /// Client service name (e.g., "launcher")
         let clientService: String
-        /// Unique device identifier
+        /// Unique device identifier (no longer included in newer Epic tokens)
         let deviceID: String?
         /// User's display name
         let displayName: String
@@ -371,7 +371,7 @@ extension Legendary {
             try container.encode(dateFormatter.string(from: authTime), forKey: .authTime)
             try container.encode(clientID, forKey: .clientID)
             try container.encode(clientService, forKey: .clientService)
-            try container.encode(deviceID, forKey: .deviceID)
+            try container.encodeIfPresent(deviceID, forKey: .deviceID)
             try container.encode(displayName, forKey: .displayName)
             try container.encode(dateFormatter.string(from: expiresAt), forKey: .expiresAt)
             try container.encode(expiresIn, forKey: .expiresIn)
