@@ -1070,7 +1070,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Mythic/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Mythic;
+				INFOPLIST_KEY_CFBundleDisplayName = "Mythic Fork";
 				INFOPLIST_KEY_GCSupportsControllerUserInteraction = YES;
 				INFOPLIST_KEY_GCSupportsGameMode = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -1082,7 +1082,7 @@
 				LIBRARY_SEARCH_PATHS = "$(PROJECT_DIR)/Mythic/legendary/_internal";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = "0.6.0-dirty";
-				PRODUCT_BUNDLE_IDENTIFIER = xyz.blackxfiied.Mythic;
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.blackxfiied.Mythic.fork;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1119,7 +1119,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Mythic/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Mythic;
+				INFOPLIST_KEY_CFBundleDisplayName = "Mythic Fork";
 				INFOPLIST_KEY_GCSupportsControllerUserInteraction = YES;
 				INFOPLIST_KEY_GCSupportsGameMode = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -1131,7 +1131,7 @@
 				LIBRARY_SEARCH_PATHS = "$(PROJECT_DIR)/Mythic/legendary/_internal";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 0.6.0;
-				PRODUCT_BUNDLE_IDENTIFIER = xyz.blackxfiied.Mythic;
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.blackxfiied.Mythic.fork;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;

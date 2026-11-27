@@ -22,10 +22,11 @@ import FirebaseCrashlytics
 class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
         // MARK: Firebase Configuration
-        // Use the Firebase library to configure APIs.
-        FirebaseApp.configure()
-
-        FirebaseConfiguration.shared.setLoggerLevel(.min)
+        // Fork builds don't send analytics or crash reports to upstream's Firebase project.
+        if Bundle.main.bundleIdentifier == "xyz.blackxfiied.Mythic" {
+            FirebaseApp.configure()
+            FirebaseConfiguration.shared.setLoggerLevel(.min)
+        }
 
         setenv("CX_ROOT", Bundle.main.bundlePath, 1)
 

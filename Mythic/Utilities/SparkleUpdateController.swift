@@ -43,7 +43,7 @@ final class SparkleUpdateController: NSObject, SPUUserDriver, ObservableObject {
             log.error("Sparkle failed to start: \(error.localizedDescription).")
         }
 
-        self.manageBackgroundTask(sparkleUpdateAction != .off)
+        self.manageBackgroundTask(Self.hasUpdateFeed && sparkleUpdateAction != .off)
     }
 
     private func manageBackgroundTask(_ enabled: Bool) {
@@ -90,7 +90,17 @@ final class SparkleUpdateController: NSObject, SPUUserDriver, ObservableObject {
         return true
     }
 
+    /// Whether this build has an update feed. Fork builds ship without one, so they never pull upstream releases.
+    static var hasUpdateFeed: Bool {
+        Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil
+    }
+
     func checkForUpdates(userInitiated: Bool = false) {
+        guard Self.hasUpdateFeed else {
+            log.info("Update check skipped: this build has no update feed.")
+            return
+        }
+
         guard let updater = sparkleUpdater, !updater.sessionInProgress else {
             log.info("\(userInitiated ? "User-initiated" : "Automatic") update check ignored due to in-progress update session.")
             if userInitiated {
