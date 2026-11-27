@@ -1,0 +1,33 @@
+name: Test Mythic
+on:
+  push:
+    paths: &workflow_paths
+      - '.github/workflows/test.yml'
+      - 'Mythic.xcodeproj/**'
+      - 'Mythic/**'
+      - 'MythicTests/**'
+  pull_request:
+    paths: *workflow_paths
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    steps:
+    - uses: actions/checkout@v5
+
+    - uses: irgaly/xcode-cache@v1
+      with:
+        key: xcode-cache-deriveddata-${{ github.workflow }}-${{ github.sha }}
+        restore-keys: xcode-cache-deriveddata-${{ github.workflow }}-
+
+    # ad-hoc signing (CODE_SIGN_IDENTITY "-") so the hosted test bundle can load into Mythic.app
+    - run: |
+        xcodebuild test \
+          -scheme Mythic \
+          -destination 'platform=macOS' \
+          SWIFTLINT=NO
