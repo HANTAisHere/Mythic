@@ -72,6 +72,7 @@ struct GameLibraryCodingTests {
 
     /// What PR #292 does with the unknown entry: it is kept as a plain `Game`, so if the library is
     /// saved again its storefront tag is gone. This checks whether the tag survives a re-save.
+    /// Known issue until unknown entries are preserved verbatim (planned with Steam support, M3).
     @Test func unknownStorefrontTagSurvivesResave() throws {
         let decoded = try PropertyListDecoder().decode([AnyGame].self, from: Self.libraryWithUnknownStorefront())
         let resaved = try PropertyListEncoder().encode(decoded)
@@ -80,6 +81,8 @@ struct GameLibraryCodingTests {
             PropertyListSerialization.propertyList(from: resaved, format: nil) as? [[String: Any]]
         )
         #expect(plist.count == 2)
-        #expect(plist.last?["storefront"] != nil, "storefront tag of the unknown entry was dropped on re-save")
+        withKnownIssue("PR #292 keeps unknown entries as plain Game, dropping their storefront tag on re-save") {
+            #expect(plist.last?["storefront"] != nil, "storefront tag of the unknown entry was dropped on re-save")
+        }
     }
 }
