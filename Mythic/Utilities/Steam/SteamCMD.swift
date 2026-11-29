@@ -190,6 +190,16 @@ final class SteamCMD {
     }
 
     /// Answers SteamCMD's stdin prompts, and refuses to answer the same one forever.
+    /// Lets the output handler stop SteamCMD when it's waiting for input that will never come.
+    private final class RunningProcess: @unchecked Sendable {
+        private let process: Process
+        init(_ process: Process) { self.process = process }
+        func stop() {
+            // terminate() on a process that has already exited is harmless; on one never launched it raises
+            if process.isRunning { process.terminate() }
+        }
+    }
+
     private final class PromptResponder: Sendable {
         private let credentials: Credentials?
         private let answered: OSAllocatedUnfairLock<[SteamCMDOutput.Prompt: Int]> = .init(initialState: .init())
@@ -329,6 +339,7 @@ final class SteamCMD {
         // Cancellation is handled here rather than by callers: only this scope has the child process
         // while it is running. The previous arrangement handed the process back to the caller *after*
         // the await returned, so its cancellation handler had nothing to interrupt.
+        let running: RunningProcess = .init(process)
         try await withTaskCancellationHandler {
             try await process.runStreamed(throwsOnChunkError: false) { chunk in
             let line = SteamCMDOutput.classify(chunk.output)
@@ -336,7 +347,18 @@ final class SteamCMD {
 
             switch line {
             case .prompt(let prompt):
-                return responder.reply(to: prompt)
+                if let reply = responder.reply(to: prompt) { return reply }
+                // Asked for something we can't answer -- e.g. the emailed "Steam Guard code:" on a first
+                // sign-in. SteamCMD then waits on stdin forever, which the user saw as a sign-in that never
+                // finished. End the run and say what's needed, so the sheet can ask for the code.
+                switch prompt {
+                case .steamGuardCode, .twoFactorCode:
+                    outcome.record(.twoFactorRequired)
+                case .password:
+                    outcome.record(.invalidCredentials)
+                }
+                running.stop()
+                return nil
             case .failure(let failure):
                 outcome.record(translate(failure))
             case .loginInProgress, .awaitingMobileConfirmation:
