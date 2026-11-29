@@ -123,11 +123,22 @@ final class Engine {
                            !(200...299).contains(httpResponse.statusCode) {
                             continuation.finish(throwing: URLError(.badServerResponse)); return
                         }
-                        guard let file else {
+                        guard let downloadedFile = file else {
                             continuation.finish(throwing: CocoaError(.fileNoSuchFile)); return
                         }
-                        
+
+                        // URLSession only guarantees `downloadedFile` until this handler returns, and the
+                        // extraction below runs later on another task, so take ownership of it now.
+                        let file = FileManager.default.temporaryDirectory
+                            .appending(path: "MythicEngine-\(UUID().uuidString).tar.xz")
+                        do {
+                            try FileManager.default.moveItem(at: downloadedFile, to: file)
+                        } catch {
+                            continuation.finish(throwing: error); return
+                        }
+
                         Task(priority: .userInitiated) {
+                            defer { try? FileManager.default.removeItem(at: file) }
                             let installationProgress: Progress = .init(totalUnitCount: 100)
                             
                             do {
@@ -160,12 +171,17 @@ final class Engine {
                                     continuation.finish(throwing: CocoaError(.fileWriteUnknown)); return
                                 }
                                 
+                                // a zero exit is not proof: `isInstalled` keys off Properties.plist
+                                guard isInstalled else {
+                                    log.error("Engine archive extracted, but \(directory.path) has no Properties.plist.")
+                                    continuation.finish(throwing: NotInstalledError()); return
+                                }
+
                                 installationProgress.completedUnitCount = 100
                                 continuation.yield(.init(stage: .installing, progress: installationProgress))
-                                
+
                                 continuation.finish()
                             } catch {
-                                try? FileManager.default.removeItem(atPath: file.path)
                                 continuation.finish(throwing: error)
                             }
                         }

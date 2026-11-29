@@ -16,10 +16,12 @@ struct EngineInstallationView: View { // similar to RosettaInstallationView
     @Binding var installationError: Error?
     @Binding var installationComplete: Bool
     
+    // @StateObject, not @ObservedObject: an inline-initialised @ObservedObject is rebuilt every time the
+    // parent re-renders, which sends the flow back to its first stage mid-install.
 #if DEBUG
     @StateObject var viewModel: ViewModel = .init(initialStage: .installer)
 #else
-    @ObservedObject var viewModel: ViewModel = .init()
+    @StateObject var viewModel: ViewModel = .init()
 #endif
     
     var body: some View {
@@ -107,22 +109,19 @@ extension EngineInstallationView {
                         case .downloading:
                             downloadFractionCompleted = installation.progress.fractionCompleted
                         case .installing:
+                            downloadFractionCompleted = 1.0
                             installFractionCompleted = installation.progress.fractionCompleted
                         }
                     }
+
+                    // finish on the stream ending and the engine being on disk, not on a progress bar
+                    // reaching 100% -- that used to report success for installs that had failed (upstream #286)
+                    guard Engine.isInstalled else { throw Engine.NotInstalledError() }
+                    installationComplete = true
+                    viewModel.stepStage()
                 } catch {
                     installationError = error
                     isInstallationErrorAlertPresented = true
-                }
-            }
-            .onChange(of: installFractionCompleted) {
-                if $1 >= 1.0 {
-                    Task {
-                        await MainActor.run {
-                            installationComplete = true
-                            viewModel.stepStage()
-                        }
-                    }
                 }
             }
             .alert(
