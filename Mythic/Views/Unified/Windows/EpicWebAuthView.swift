@@ -160,21 +160,68 @@ final class EpicWebAuthViewModel: NSObject, ObservableObject, NSWindowDelegate, 
     }
 }
 
-private struct EpicInterceptorWebView: NSViewRepresentable {
+struct EpicInterceptorWebView: NSViewRepresentable {
     @ObservedObject var viewModel: EpicWebAuthViewModel
     @Binding var isWebAuthViewBlurred: Bool
     @CodableAppStorage("epicGamesWebDataStore") var epicGamesWebDataStore: UUID = .init()
 
     let completion: (String) -> Void
 
-    class Coordinator: NSObject, WKNavigationDelegate {
+    /// Epic's sign-in page, returning to the redirect endpoint that shows the authorization code as JSON.
+    /// This is where https://legendary.gl/epiclogin forwards to; loading it directly drops a hop.
+    static let signInURL = URL(string: "https://www.epicgames.com/id/login?redirectUrl=https%3A%2F%2Fwww.epicgames.com%2Fid%2Fapi%2Fredirect%3FclientId%3D34a02cf8f4414e29b15921876da36f9a%26responseType%3Dcode")!
+
+    /// The page that carries the authorization code. Only this page is parsed.
+    static func isRedirectEndpoint(_ url: URL?) -> Bool {
+        guard let url, let host = url.host() else { return false }
+        return (host == "epicgames.com" || host.hasSuffix(".epicgames.com")) && url.path() == "/id/api/redirect"
+    }
+
+    class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         let parent: EpicInterceptorWebView
+        /// Reloads of the redirect page after it came back without a code (see `didFinish`).
+        private var emptyCodeRetries = 0
 
         init(parent: EpicInterceptorWebView) {
             self.parent = parent
         }
 
+        // "Sign in with Google/Xbox/PlayStation/Steam..." open a new window; with no UI delegate WebKit
+        // silently drops it, so those buttons did nothing (upstream #259, #209). Keep it in this view.
+        func webView(_ webView: WKWebView,
+                     createWebViewWith configuration: WKWebViewConfiguration,
+                     for navigationAction: WKNavigationAction,
+                     windowFeatures: WKWindowFeatures) -> WKWebView? {
+            if navigationAction.targetFrame == nil || navigationAction.targetFrame?.isMainFrame == false {
+                webView.load(navigationAction.request)
+            }
+            return nil
+        }
+
+        // a failed load used to leave the window blank with no explanation (upstream #297)
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            reportLoadFailure(error)
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            reportLoadFailure(error)
+        }
+
+        private func reportLoadFailure(_ error: Error) {
+            let error = error as NSError
+            // cancelled loads are routine (redirects, a new navigation replacing this one)
+            guard !(error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled),
+                  !(error.domain == "WebKitErrorDomain" && error.code == 102) else { return } // frame load interrupted
+            Logger.app.error("Epic sign-in page failed to load: \(error.localizedDescription)")
+            parent.viewModel.invokeSignInError(
+                errorMessage: String(localized: "Error accessing the Epic Games webpage."),
+                errorDescription: error.localizedDescription
+            )
+        }
+
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            guard EpicInterceptorWebView.isRedirectEndpoint(webView.url) else { return }
+
             webView.evaluateJavaScript("document.body.innerText") { result, error in
                 guard error == nil else {
                     self.parent.isWebAuthViewBlurred = true // no animation
@@ -221,6 +268,15 @@ private struct EpicInterceptorWebView: NSViewRepresentable {
                     withAnimation { self.parent.isWebAuthViewBlurred = false }
                 } else {
                     guard let code = json["authorizationCode"].string else {
+                        // after two-factor sign-in Epic can serve this page before the session is ready,
+                        // with "authorizationCode": null; asking again a moment later returns the code (upstream #221)
+                        if self.emptyCodeRetries < 3 {
+                            self.emptyCodeRetries += 1
+                            Logger.app.info("Epic returned no authorization code; retrying (\(self.emptyCodeRetries)/3).")
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { webView.reload() }
+                            return
+                        }
+
                         self.parent.viewModel.invokeSignInError(
                             errorMessage: Legendary.SignInError().localizedDescription,
                             errorDescription: String(localized: """
@@ -247,9 +303,13 @@ private struct EpicInterceptorWebView: NSViewRepresentable {
 
         config.websiteDataStore = WKWebsiteDataStore(forIdentifier: epicGamesWebDataStore)
 
+        // identify as Safari: some sign-in providers refuse pages from an unnamed embedded browser
+        config.applicationNameForUserAgent = "Version/26.0 Safari/605.1.15"
+
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
-        webView.load(URLRequest(url: URL(string: "https://legendary.gl/epiclogin")!))
+        webView.uiDelegate = context.coordinator
+        webView.load(URLRequest(url: Self.signInURL))
         return webView
     }
 

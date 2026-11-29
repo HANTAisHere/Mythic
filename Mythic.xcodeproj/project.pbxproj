@@ -141,6 +141,7 @@
 		7E579085A579AAE9441533F3 /* EpicUserDecodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57C2B30D5E9243BEBD353E /* EpicUserDecodingTests.swift */; };
 		7E57A0B8365F3C71145C3627 /* GameDataStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57B76F1B073A7CB3F44DF2 /* GameDataStoreTests.swift */; };
 		7E57B591718E03245DDB814F /* DisconnectedDriveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57637BBE15453DC394FB5E /* DisconnectedDriveTests.swift */; };
+		7E5774839B9A1266D6B64986 /* EpicSignInPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57F4FD538D1D253B37EEA4 /* EpicSignInPageTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -300,6 +301,7 @@
 		7E57C2B30D5E9243BEBD353E /* EpicUserDecodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpicUserDecodingTests.swift; sourceTree = "<group>"; };
 		7E57B76F1B073A7CB3F44DF2 /* GameDataStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameDataStoreTests.swift; sourceTree = "<group>"; };
 		7E57637BBE15453DC394FB5E /* DisconnectedDriveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisconnectedDriveTests.swift; sourceTree = "<group>"; };
+		7E57F4FD538D1D253B37EEA4 /* EpicSignInPageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpicSignInPageTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -700,6 +702,7 @@
 				7E57C2B30D5E9243BEBD353E /* EpicUserDecodingTests.swift */,
 				7E57B76F1B073A7CB3F44DF2 /* GameDataStoreTests.swift */,
 				7E57637BBE15453DC394FB5E /* DisconnectedDriveTests.swift */,
+				7E57F4FD538D1D253B37EEA4 /* EpicSignInPageTests.swift */,
 			);
 			path = MythicTests;
 			sourceTree = "<group>";
@@ -1007,6 +1010,7 @@
 				7E579085A579AAE9441533F3 /* EpicUserDecodingTests.swift in Sources */,
 				7E57A0B8365F3C71145C3627 /* GameDataStoreTests.swift in Sources */,
 				7E57B591718E03245DDB814F /* DisconnectedDriveTests.swift in Sources */,
+				7E5774839B9A1266D6B64986 /* EpicSignInPageTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
