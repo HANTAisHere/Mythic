@@ -56,6 +56,7 @@ class LocalGameManager {
             case .macOS:
                 let configuration: NSWorkspace.OpenConfiguration = .init()
                 configuration.arguments = game.launchArguments
+                configuration.environment = game.environmentVariables
                 
                 if (try? location.resourceValues(forKeys: [.contentTypeKey]).contentType)?.conforms(to: .bundle) == true {
                     let application = try await NSWorkspace.shared.openApplication(at: location, configuration: configuration)
@@ -83,7 +84,7 @@ class LocalGameManager {
                 let container = try Wine.getContainerObject(at: containerURL)
 
                 var environment: [String: String] = .init()
-                environment = try Wine.assembleEnvironmentVariables(forContainerAtURL: container.url)
+                environment = game.launchEnvironment(base: try Wine.assembleEnvironmentVariables(forContainerAtURL: container.url))
 
                 if UserDefaults.standard.bool(forKey: "minimiseOnGameLaunch") {
                     NSApp.windows.first?.miniaturize(nil)

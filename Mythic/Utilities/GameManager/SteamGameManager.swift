@@ -355,6 +355,7 @@ final class SteamGameManager {
 
         let appID = game.appID
         let title = game.title
+        let gameEnvironment = game.environmentVariables
 
         let operation: GameOperation = .init(game: game, type: .launch) { _ in
             let info = try await Steam.appInfo(appID: appID)
@@ -379,6 +380,7 @@ final class SteamGameManager {
             case .macOS:
                 let configuration: NSWorkspace.OpenConfiguration = .init()
                 configuration.arguments = arguments
+                configuration.environment = gameEnvironment
                 _ = try await NSWorkspace.shared.openApplication(at: executableURL, configuration: configuration)
 
             case .windows:
@@ -395,7 +397,10 @@ final class SteamGameManager {
                 // install directory and so must we.
                 process.currentDirectoryURL = location
                 // Environment first: `transformProcess` replaces `process.environment` wholesale.
-                process.environment = try Wine.assembleEnvironmentVariables(forContainerAtURL: container.url)
+                process.environment = Game.launchEnvironment(
+                    base: try Wine.assembleEnvironmentVariables(forContainerAtURL: container.url),
+                    game: gameEnvironment
+                )
                 Wine.transformProcess(process, containerURL: containerURL)
 
                 let diagnostics: LaunchDiagnostics = .init()

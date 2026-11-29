@@ -555,6 +555,9 @@ final class Legendary {
                 arguments += ["--wine", (engine.wineExecutableURL ?? Engine.wineExecutableURL).path]
             }
 
+            // the game's own variables (upstream #275) go on top, on both platforms
+            environment = game.launchEnvironment(base: environment)
+
             arguments.append(contentsOf: game.launchArguments.map({ "'\($0)'" }))
 
             let process: Process = .init()

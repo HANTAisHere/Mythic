@@ -155,6 +155,7 @@
 		7E57A14062F8CD9EC6A9CC07 /* WineEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57D3D94B91FEAB9971489E /* WineEngineTests.swift */; };
 		7E571E317317A6296659ABA0 /* EngineIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E575C28B4F2F9AC2B1D0E73 /* EngineIntegrationTests.swift */; };
 		7E57F2292D09452AD4A5CE54 /* SteamCMDParsingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E573D8D79ADA4B57E15E078 /* SteamCMDParsingTests.swift */; };
+		7E57DF08365BC5A9E6E87FDA /* GameEnvironmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57D7BCD865490602AA810D /* GameEnvironmentTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -328,6 +329,7 @@
 		7E57D3D94B91FEAB9971489E /* WineEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WineEngineTests.swift; sourceTree = "<group>"; };
 		7E575C28B4F2F9AC2B1D0E73 /* EngineIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineIntegrationTests.swift; sourceTree = "<group>"; };
 		7E573D8D79ADA4B57E15E078 /* SteamCMDParsingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SteamCMDParsingTests.swift; sourceTree = "<group>"; };
+		7E57D7BCD865490602AA810D /* GameEnvironmentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameEnvironmentTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -758,6 +760,7 @@
 				7E57D3D94B91FEAB9971489E /* WineEngineTests.swift */,
 				7E575C28B4F2F9AC2B1D0E73 /* EngineIntegrationTests.swift */,
 				7E573D8D79ADA4B57E15E078 /* SteamCMDParsingTests.swift */,
+				7E57D7BCD865490602AA810D /* GameEnvironmentTests.swift */,
 			);
 			path = MythicTests;
 			sourceTree = "<group>";
@@ -1079,6 +1082,7 @@
 				7E57A14062F8CD9EC6A9CC07 /* WineEngineTests.swift in Sources */,
 				7E571E317317A6296659ABA0 /* EngineIntegrationTests.swift in Sources */,
 				7E57F2292D09452AD4A5CE54 /* SteamCMDParsingTests.swift in Sources */,
+				7E57DF08365BC5A9E6E87FDA /* GameEnvironmentTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

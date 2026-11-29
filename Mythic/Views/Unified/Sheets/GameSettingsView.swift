@@ -136,6 +136,9 @@ struct GameSettingsView: View {
                                 }
                             }
 
+                            // MARK: Environment variables (upstream #275)
+                            EnvironmentVariablesEditor(game: $game)
+
                             // MARK: File Integrity verification button
                             HStack {
                                 VStack(alignment: .leading) {
@@ -388,6 +391,77 @@ extension GameSettingsView {
                 }
             }
         }
+    }
+}
+
+/// Per-game environment variables, entered as `KEY=VALUE`. `WINEDLLOVERRIDES=...` is how DLL overrides
+/// are set; it's combined with the container's own overrides at launch.
+struct EnvironmentVariablesEditor: View {
+    @Binding var game: Game
+    @State private var entry: String = .init()
+
+    /// `KEY=VALUE`, with optional `export ` and quotes, as people paste them from guides.
+    nonisolated static func parse(_ text: String) -> (key: String, value: String)? {
+        var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.hasPrefix("export ") { text = String(text.dropFirst("export ".count)).trimmingCharacters(in: .whitespaces) }
+        guard let equals = text.firstIndex(of: "=") else { return nil }
+        let key = text[..<equals].trimmingCharacters(in: .whitespaces)
+        var value = text[text.index(after: equals)...].trimmingCharacters(in: .whitespaces)
+        if value.count >= 2, let first = value.first, first == value.last, first == "\"" || first == "'" {
+            value = String(value.dropFirst().dropLast())
+        }
+        // POSIX names: letters, digits, underscore, not starting with a digit
+        guard let head = key.first, head.isLetter || head == "_",
+              key.allSatisfy({ ($0.isASCII && ($0.isLetter || $0.isNumber)) || $0 == "_" }) else { return nil }
+        return (key, value)
+    }
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text("Environment Variables")
+                if game.environmentVariables.isEmpty {
+                    Text("For example SteamDeck=1, or WINEDLLOVERRIDES=dinput8=n,b")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ScrollView(.horizontal) {
+                        HStack {
+                            ForEach(game.environmentVariables.sorted(by: { $0.key < $1.key }), id: \.key) { key, value in
+                                Text("\(key)=\(value)")
+                                    .monospaced()
+                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(in: .capsule)
+                                    .backgroundStyle(.quinary)
+                                    .help("Click to remove")
+                                    .onTapGesture {
+                                        withAnimation { _ = game.environmentVariables.removeValue(forKey: key) }
+                                    }
+                            }
+                        }
+                    }
+                    .scrollIndicators(.never)
+                }
+            }
+
+            Spacer()
+
+            TextField("", text: $entry, prompt: Text("KEY=VALUE"))
+                .onSubmit(submit)
+                .onDisappear(perform: submit)
+            if Self.parse(entry) != nil {
+                Button("", systemImage: "return", action: submit)
+                    .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func submit() {
+        guard let (key, value) = Self.parse(entry) else { return }
+        withAnimation { game.environmentVariables[key] = value }
+        entry = .init()
     }
 }
 

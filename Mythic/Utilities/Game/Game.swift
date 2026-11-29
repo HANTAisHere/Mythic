@@ -53,6 +53,9 @@ import AppKit
     internal var computedHorizontalImageURL: URL? { nil } // override in subclass — Auto-synthesized (default) image URL
 
     var launchArguments: [String] = []
+    /// Extra environment variables for this game's launches (upstream #275), e.g. `SteamDeck=1`, or
+    /// `WINEDLLOVERRIDES` for DLL overrides. Applied on top of the container's own variables.
+    final var environmentVariables: [String: String] = [:]
     final var isFavourited: Bool = false
     final var lastLaunched: Date?
 
@@ -80,6 +83,7 @@ import AppKit
         self._horizontalImageURL = try container.decodeIfPresent(URL.self, forKey: ._horizontalImageURL)
         self._containerURL = try container.decodeIfPresent(URL.self, forKey: ._containerURL)
         self.launchArguments = try container.decode([String].self, forKey: .launchArguments)
+        self.environmentVariables = try container.decodeIfPresent([String: String].self, forKey: .environmentVariables) ?? [:]
         self.isFavourited = try container.decode(Bool.self, forKey: .isFavourited)
         self.lastLaunched = try container.decodeIfPresent(Date.self, forKey: .lastLaunched)
     }
@@ -223,6 +227,7 @@ extension Game {
         case _containerURL
         // swiftlint:enable identifier_name
         case launchArguments,
+             environmentVariables,
              isFavourited,
              lastLaunched
     }
@@ -238,6 +243,9 @@ extension Game {
         try container.encodeIfPresent(_horizontalImageURL, forKey: ._horizontalImageURL)
         try container.encodeIfPresent(_containerURL, forKey: ._containerURL)
         try container.encode(launchArguments, forKey: .launchArguments)
+        if !environmentVariables.isEmpty {
+            try container.encode(environmentVariables, forKey: .environmentVariables)
+        }
         try container.encode(isFavourited, forKey: .isFavourited)
         try container.encodeIfPresent(lastLaunched, forKey: .lastLaunched)
     }
@@ -257,6 +265,8 @@ extension Game: Mergeable {
         .init(\Game._horizontalImageURL, forCodingKey: ._horizontalImageURL, strategy: { $1 ?? $0 }),
         .init(\Game._containerURL, forCodingKey: ._containerURL, strategy: { $0 ?? $1 }),
         .init(\Game.launchArguments, forCodingKey: .launchArguments, strategy: { Array(Set($0 + $1)) }),
+        // a refreshed storefront entry never carries these; keep the user's
+        .init(\Game.environmentVariables, forCodingKey: .environmentVariables, strategy: { $0.merging($1) { current, _ in current } }),
         .init(\Game.isFavourited, forCodingKey: .isFavourited, strategy: { $0 || $1 }),
         AnyMergeRule(\Game.lastLaunched, forCodingKey: .lastLaunched) { current, new in
             guard current != nil || new != nil else { return current }
@@ -368,6 +378,26 @@ enum PropertyListValue: Codable, Equatable, Sendable {
         case .array(let value):         try container.encode(value)
         case .dictionary(let value):    try container.encode(value)
         }
+    }
+}
+
+extension Game {
+    /// The environment for launching this game: `base` (the container's variables, from
+    /// `Wine.assembleEnvironmentVariables`) with the game's own on top. `WINEDLLOVERRIDES` is combined
+    /// rather than replaced, so a game's override doesn't silently switch off the container's (e.g. DXVK's);
+    /// Wine applies later entries last, so the game's win for the same DLL.
+    static func launchEnvironment(base: [String: String], game: [String: String]) -> [String: String] {
+        var environment = base.merging(game) { _, gameValue in gameValue }
+        let key = "WINEDLLOVERRIDES"
+        if let containerOverrides = base[key], let gameOverrides = game[key],
+           !containerOverrides.isEmpty, !gameOverrides.isEmpty {
+            environment[key] = "\(containerOverrides);\(gameOverrides)"
+        }
+        return environment
+    }
+
+    final func launchEnvironment(base: [String: String]) -> [String: String] {
+        Self.launchEnvironment(base: base, game: environmentVariables)
     }
 }
 
