@@ -210,8 +210,26 @@ final class Steam {
             try? await SteamCMD.run(commands: [.raw("logout")], forcedPlatform: nil)
         }
 
-        try? FileManager.default.removeItemIfExists(at: loginUsersURL)
+        removeLocalSession(steamRoot: steamRootURL)
         UserDefaults.standard.removeObject(forKey: "steamUsername")
+    }
+
+    /**
+     Deletes what lets SteamCMD sign back in without a password: `config/config.vdf` (its cached login
+     token) and the numeric `userdata/<accountid>/` folders that `hasCachedSession` keys off, plus the
+     desktop-style `loginusers.vdf` if present. SteamCMD's own `logout` is best-effort and may not run, and
+     a "signed out" Mac shouldn't keep a reusable credential. Downloaded games are not touched.
+     */
+    static func removeLocalSession(steamRoot: URL) {
+        let fileManager: FileManager = .default
+        try? fileManager.removeItemIfExists(at: steamRoot.appending(path: "config/loginusers.vdf"))
+        try? fileManager.removeItemIfExists(at: steamRoot.appending(path: "config/config.vdf"))
+
+        let userdata = steamRoot.appending(path: "userdata")
+        for entry in (try? fileManager.contentsOfDirectory(atPath: userdata.path(percentEncoded: false))) ?? []
+        where UInt64(entry) != nil {
+            try? fileManager.removeItemIfExists(at: userdata.appending(path: entry))
+        }
     }
 
     // MARK: - Library

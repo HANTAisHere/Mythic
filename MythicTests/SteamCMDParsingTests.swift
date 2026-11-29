@@ -149,3 +149,27 @@ struct ValveDataFormatTests {
         #expect(throws: (any Error).self) { try ValveDataFormat.parse(#""unterminated"#) }
     }
 }
+
+struct SteamSignOutTests {
+    @Test func signOutRemovesTheCachedLoginButNotGames() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "MythicTests-\(UUID().uuidString)/Steam")
+        let fileManager: FileManager = .default
+        for folder in ["config", "userdata/123456789", "userdata/anonymous", "steamapps/common/Game"] {
+            try fileManager.createDirectory(at: root.appending(path: folder), withIntermediateDirectories: true)
+        }
+        for file in ["config/config.vdf", "config/loginusers.vdf", "config/libraryfolders.vdf",
+                     "userdata/123456789/localconfig.vdf", "steamapps/common/Game/Game.exe"] {
+            try Data("x".utf8).write(to: root.appending(path: file))
+        }
+
+        Steam.removeLocalSession(steamRoot: root)
+
+        let exists = { (path: String) in fileManager.fileExists(atPath: root.appending(path: path).path) }
+        #expect(!exists("config/config.vdf"))            // cached login token
+        #expect(!exists("config/loginusers.vdf"))
+        #expect(!exists("userdata/123456789"))           // what hasCachedSession looks for
+        #expect(exists("userdata/anonymous"))
+        #expect(exists("config/libraryfolders.vdf"))
+        #expect(exists("steamapps/common/Game/Game.exe"))
+    }
+}
