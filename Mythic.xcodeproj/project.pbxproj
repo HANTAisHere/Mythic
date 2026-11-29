@@ -142,6 +142,8 @@
 		7E57A0B8365F3C71145C3627 /* GameDataStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57B76F1B073A7CB3F44DF2 /* GameDataStoreTests.swift */; };
 		7E57B591718E03245DDB814F /* DisconnectedDriveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57637BBE15453DC394FB5E /* DisconnectedDriveTests.swift */; };
 		7E5774839B9A1266D6B64986 /* EpicSignInPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57F4FD538D1D253B37EEA4 /* EpicSignInPageTests.swift */; };
+		7E577ABE9248B40055425109 /* WineEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57504E2ADE16A3B897F8A8 /* WineEngine.swift */; };
+		7E57A14062F8CD9EC6A9CC07 /* WineEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57D3D94B91FEAB9971489E /* WineEngineTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -302,6 +304,8 @@
 		7E57B76F1B073A7CB3F44DF2 /* GameDataStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameDataStoreTests.swift; sourceTree = "<group>"; };
 		7E57637BBE15453DC394FB5E /* DisconnectedDriveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisconnectedDriveTests.swift; sourceTree = "<group>"; };
 		7E57F4FD538D1D253B37EEA4 /* EpicSignInPageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpicSignInPageTests.swift; sourceTree = "<group>"; };
+		7E57504E2ADE16A3B897F8A8 /* WineEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WineEngine.swift; sourceTree = "<group>"; };
+		7E57D3D94B91FEAB9971489E /* WineEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WineEngineTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -419,6 +423,7 @@
 			isa = PBXGroup;
 			children = (
 				6AA445782EABB12D0064A14F /* Engine.swift */,
+				7E57504E2ADE16A3B897F8A8 /* WineEngine.swift */,
 				6AA445752EABA0DF0064A14F /* Engine+UpdateCatalog.swift */,
 				6A0CB97F2EACCCA900757AC5 /* Engine+Extensions.swift */,
 			);
@@ -703,6 +708,7 @@
 				7E57B76F1B073A7CB3F44DF2 /* GameDataStoreTests.swift */,
 				7E57637BBE15453DC394FB5E /* DisconnectedDriveTests.swift */,
 				7E57F4FD538D1D253B37EEA4 /* EpicSignInPageTests.swift */,
+				7E57D3D94B91FEAB9971489E /* WineEngineTests.swift */,
 			);
 			path = MythicTests;
 			sourceTree = "<group>";
@@ -932,6 +938,7 @@
 				1217C8BA2EADC544003EC8C9 /* RichAlertView.swift in Sources */,
 				6A2935382BFCFAFD0035CE4B /* Logger+Extensions.swift in Sources */,
 				6AA445792EABB1300064A14F /* Engine.swift in Sources */,
+				7E577ABE9248B40055425109 /* WineEngine.swift in Sources */,
 				6A2935372BFCFAFD0035CE4B /* Data+Extensions.swift in Sources */,
 				6A8080D52EA3611A00F10A00 /* OnboardingViewModel.swift in Sources */,
 				6A29353D2BFCFAFD0035CE4B /* LegendaryInterface.swift in Sources */,
@@ -1011,6 +1018,7 @@
 				7E57A0B8365F3C71145C3627 /* GameDataStoreTests.swift in Sources */,
 				7E57B591718E03245DDB814F /* DisconnectedDriveTests.swift in Sources */,
 				7E5774839B9A1266D6B64986 /* EpicSignInPageTests.swift in Sources */,
+				7E57A14062F8CD9EC6A9CC07 /* WineEngineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

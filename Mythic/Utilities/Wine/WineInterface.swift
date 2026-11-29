@@ -17,14 +17,8 @@ final class Wine { // TODO: https://forum.winehq.org/viewtopic.php?t=15416
         return "(\(containerURL.prettyPath)) \(description)" + (error != nil ? ": \(error!.localizedDescription)" : (description.hasSuffix(".") ? "" : "."))
     }
     
-    internal static func retrieveVersion() -> SemanticVersion? {
-        let process: Process = .init()
-        process.arguments = ["--version"]
-        process.executableURL = Engine.directory.appending(path: "wine/bin/wine64")
-        
-        let result = try? process.runWrapped()
-        
-        if let standardOutput = result?.standardOutput,
+    internal static func retrieveVersion(engine: WineEngine = .builtIn) -> SemanticVersion? {
+        if let standardOutput = engine.versionString(),
            let match = try? Regex(#"wine-(\S+)"#).firstMatch(in: standardOutput),
            let extractedVersion = match.last?.substring {
             return SemanticVersion(fromRelaxedString: .init(extractedVersion))
@@ -88,10 +82,24 @@ final class Wine { // TODO: https://forum.winehq.org/viewtopic.php?t=15416
         return constructedEnvironment.merging(additionalVariables, uniquingKeysWith: { $1 })
     }
     
-    /// Modify a process' properties to call `wine`.
+    /// The engine a container runs on (see `Container.Settings.engineID`).
+    static func engine(forContainerAt containerURL: URL) -> WineEngine {
+        WineEngine.resolve(id: (try? getContainerObject(at: containerURL))?.settings.engineID)
+    }
+
+    /// Throws a clear error when the engine isn't usable, instead of a bare "file not found" from `Process`.
+    static func requireAvailable(_ engine: WineEngine) throws {
+        guard !engine.isAvailable else { return }
+        if engine.isBuiltIn { throw Engine.NotInstalledError() }
+        throw WineEngine.UnavailableError(engineName: engine.name)
+    }
+
+    /// Modify a process' properties to call `wine` from the container's engine.
     /// This will modify `executableURL`, and `environment`, and will passthrough existing values.
     static func transformProcess(_ process: Process, containerURL: URL) {
-        process.executableURL = Engine.directory.appending(path: "wine/bin/wine64")
+        let engine = engine(forContainerAt: containerURL)
+        // a missing engine still gets a concrete path, so `run()` fails rather than running something else
+        process.executableURL = engine.wineExecutableURL ?? engine.binDirectory.appending(path: "wine64")
         
         let capturedEnvironment = process.environment
         process.environment = constructEnvironment(with: containerURL, additionalVariables: capturedEnvironment ?? [:])
@@ -110,7 +118,7 @@ final class Wine { // TODO: https://forum.winehq.org/viewtopic.php?t=15416
             let tasklistRegex: Regex<AnyRegexOutput>?
             // wine above major version 7 has a new tasklist format
             // swiftlint:disable force_try
-            if self.retrieveVersion()?.major ?? 0 > 7 {
+            if self.retrieveVersion(engine: engine(forContainerAt: containerURL))?.major ?? 0 > 7 {
                 tasklistRegex = try! Regex(#"^\s*(?<ImageName>.+?)\s+(?<PID>\d+)\s+(?<SessionName>\S+)\s+(?<SessionNum>\d+)\s+(?<MemUsage>[\d,]+ K)$"#)
             } else {
                 tasklistRegex = try! Regex(#"(?P<ImageName>[^,]+?),(?P<PID>\d+)"#)
@@ -165,7 +173,8 @@ final class Wine { // TODO: https://forum.winehq.org/viewtopic.php?t=15416
         }
 
         guard FileLocations.isWritableFolder(url: baseURL) else { throw CocoaError(.fileWriteUnknown) }
-        guard Engine.isInstalled else { throw Engine.NotInstalledError() }
+        // `Container.init` below writes settings (and so the engine choice) before the first boot
+        try requireAvailable(WineEngine.resolve(id: settings.engineID))
 
         let url: URL = baseURL.appending(path: name)
 
@@ -220,6 +229,8 @@ final class Wine { // TODO: https://forum.winehq.org/viewtopic.php?t=15416
         guard containerExists(at: containerURL) else { throw Wine.Container.DoesNotExistError() }
 
         let container = try container ?? getContainerObject(at: containerURL)
+        // every launch path assembles its environment first, so check the engine here
+        try requireAvailable(WineEngine.resolve(id: container.settings.engineID))
         var environmentVariables: [String: String] = [:]
 
         environmentVariables["WINEMSYNC"] = container.settings.msync.numericalValue.description
@@ -250,19 +261,18 @@ final class Wine { // TODO: https://forum.winehq.org/viewtopic.php?t=15416
     }
 
     static func killAll(at urls: URL...) throws {
-        let process: Process = .init()
-        process.executableURL = Engine.directory.appending(path: "wine/bin/wineserver")
-        process.arguments = ["-k"]
-
         let urls: [URL] = urls.isEmpty ? .init(containerURLs) : urls
-        
+
         for url in urls {
-            Task {
-                process.environment = ["WINEPREFIX": url.path]
-                process.qualityOfService = .utility
-                
-                try process.run()
-            }
+            // one Process per container: a Process can only be run once, and each container may use a
+            // different engine's wineserver
+            let process: Process = .init()
+            process.executableURL = engine(forContainerAt: url).wineserverURL
+            process.arguments = ["-k"]
+            process.environment = ["WINEPREFIX": url.path]
+            process.qualityOfService = .utility
+
+            Task { try process.run() }
         }
     }
 
@@ -353,7 +363,7 @@ final class Wine { // TODO: https://forum.winehq.org/viewtopic.php?t=15416
             
             let currentVersion: String?
             // wine above major version 7 sends the windows version to stderr
-            if self.retrieveVersion()?.major ?? 0 > 7 {
+            if self.retrieveVersion(engine: engine(forContainerAt: containerURL))?.major ?? 0 > 7 {
                 currentVersion = commandResult.standardError?
                     .split(whereSeparator: \.isNewline)
                     .last.map(String.init)
@@ -426,11 +436,13 @@ final class Wine { // TODO: https://forum.winehq.org/viewtopic.php?t=15416
     /// - Note: Winetricks must be installed and available in the system PATH or bundled with the Engine.
     static func runWinetricks(containerURL: URL, verb: String, onOutput: (@Sendable (String) -> Void)? = nil) async throws {
         guard containerExists(at: containerURL) else { throw Container.DoesNotExistError() }
-        guard Engine.isInstalled else { throw Engine.NotInstalledError() }
-        
+        let engine = engine(forContainerAt: containerURL)
+        try requireAvailable(engine)
+        guard let wineExecutableURL = engine.wineExecutableURL else { throw Engine.NotInstalledError() }
+
         let process: Process = .init()
-        
-        // Check for bundled winetricks first, then fall back to system winetricks
+
+        // Check for bundled winetricks first (it ships with the Mythic Engine, whichever engine runs it), then fall back to system winetricks
         let bundledWinetricksURL = Engine.directory.appending(path: "winetricks")
         let winetricksURL: URL
         
@@ -451,8 +463,8 @@ final class Wine { // TODO: https://forum.winehq.org/viewtopic.php?t=15416
             }
         }
         
-        let wineBinDirectory = Engine.directory.appending(path: "wine/bin")
-        let wineLibDirectory = Engine.directory.appending(path: "wine/lib")
+        let wineBinDirectory = engine.binDirectory
+        let wineLibDirectory = engine.libDirectory
         
         // Get user's home directory and cache directory for winetricks
         let homeDirectory = FileManager.default.homeDirectoryForCurrentUser.path
@@ -466,8 +478,8 @@ final class Wine { // TODO: https://forum.winehq.org/viewtopic.php?t=15416
             "USER": NSUserName(),
             "XDG_CACHE_HOME": cacheDirectory,
             "WINEPREFIX": containerURL.path,
-            "WINE": Engine.wineExecutableURL.path,
-            "WINE64": Engine.wineExecutableURL.path,
+            "WINE": wineExecutableURL.path,
+            "WINE64": wineExecutableURL.path,
             "WINESERVER": wineBinDirectory.appending(path: "wineserver").path,
             "WINEARCH": "win64",
             "PATH": "\(wineBinDirectory.path):/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin",

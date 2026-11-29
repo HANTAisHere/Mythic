@@ -107,6 +107,8 @@ extension Wine.Container {
         var windowsVersion: Wine.WindowsVersion
         var scaling: Int
         var avx2: Bool
+        /// The `WineEngine` this container runs on; `nil` means the Mythic Engine.
+        var engineID: String?
 
         init(metalHUD: Bool = false,
              msync: Bool = true,
@@ -115,7 +117,8 @@ extension Wine.Container {
              dxvkAsync: Bool = false,
              windowsVersion: Wine.WindowsVersion = .win11,
              scaling: Int = 192,
-             avx2: Bool = true) {
+             avx2: Bool = true,
+             engineID: String? = nil) {
             self.metalHUD = metalHUD
             self.msync = msync
             self.retinaMode = retinaMode
@@ -123,6 +126,7 @@ extension Wine.Container {
             self.dxvkAsync = dxvkAsync
             self.windowsVersion = windowsVersion
             self.scaling = scaling
+            self.engineID = engineID
             self.avx2 = {
                 if #available(macOS 15.0, *) {
                     return avx2
@@ -149,6 +153,7 @@ extension Wine.Container.Settings: Codable {
         case windowsVersion
         case scaling
         case avx2
+        case engineID
     }
 
     init(from decoder: Decoder) throws {
@@ -163,6 +168,7 @@ extension Wine.Container.Settings: Codable {
         self.windowsVersion = try container.decodeIfPresent(Wine.WindowsVersion.self, forKey: .windowsVersion) ?? self.windowsVersion
         self.scaling = try container.decodeIfPresent(Int.self, forKey: .scaling) ?? self.scaling
         self.avx2 = try container.decodeIfPresent(Bool.self, forKey: .avx2) ?? self.avx2
+        self.engineID = try container.decodeIfPresent(String.self, forKey: .engineID)
     }
 }
 

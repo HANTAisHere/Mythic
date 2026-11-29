@@ -550,7 +550,9 @@ final class Legendary {
                 // legendary requires this, since it calls wine directly.
                 environment["WINEPREFIX"] = containerURL.path(percentEncoded: false)
 
-                arguments += ["--wine", Engine.wineExecutableURL.path]
+                let engine = Wine.engine(forContainerAt: containerURL)
+                try Wine.requireAvailable(engine)
+                arguments += ["--wine", (engine.wineExecutableURL ?? Engine.wineExecutableURL).path]
             }
 
             arguments.append(contentsOf: game.launchArguments.map({ "'\($0)'" }))
