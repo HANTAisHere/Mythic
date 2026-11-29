@@ -493,6 +493,80 @@ extension SettingsView {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding()
             }
+
+            OtherEnginesSection()
+        }
+    }
+
+    /// Wine builds besides the Mythic Engine that containers can run on.
+    struct OtherEnginesSection: View {
+        @State private var engines: [WineEngine] = WineEngine.added()
+        @State private var versions: [String: String] = [:]
+        @State private var isImporterPresented: Bool = false
+        @State private var addError: Error?
+        @State private var isExpanded: Bool = true
+
+        var body: some View {
+            Section("Other Engines", isExpanded: $isExpanded) {
+                ForEach(engines) { engine in
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(engine.name)
+                            Text(engine.isAvailable
+                                 ? "\(versions[engine.id] ?? "…") · \(engine.wineRoot.prettyPath)"
+                                 : "Missing · \(engine.wineRoot.prettyPath)")
+                                .font(.footnote)
+                                .foregroundStyle(engine.isAvailable ? .secondary : Color.red)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+
+                        Spacer()
+
+                        if engine.hasD3DMetal {
+                            SubscriptedTextView("D3DMetal")
+                        }
+
+                        Button("Remove", systemImage: "minus.circle") {
+                            try? WineEngine.remove(id: engine.id)
+                            engines = WineEngine.added()
+                        }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .help("Stop using this engine. Its files aren't deleted; containers on it switch to the Mythic Engine.")
+                    }
+                }
+
+                HStack {
+                    Text("Add a Wine build already on this Mac, such as Wine Stable.app or CrossOver.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Add Engine…", systemImage: "plus") { isImporterPresented = true }
+                }
+            }
+            .task(id: engines) {
+                for engine in engines where versions[engine.id] == nil {
+                    versions[engine.id] = await Task.detached { engine.versionString() }.value ?? "Unknown version"
+                }
+            }
+            .fileImporter(isPresented: $isImporterPresented,
+                          allowedContentTypes: [.folder, .application],
+                          allowsMultipleSelection: false) { result in
+                do {
+                    guard let url = try result.get().first else { return }
+                    try WineEngine.add(from: url)
+                    engines = WineEngine.added()
+                } catch {
+                    addError = error
+                }
+            }
+            .alert("Unable to add engine.", isPresented: .constant(addError != nil), presenting: addError) { _ in
+                Button("OK") { addError = nil }
+            } message: { error in
+                Text([error.localizedDescription, (error as? LocalizedError)?.recoverySuggestion]
+                    .compactMap { $0 }.joined(separator: "\n"))
+            }
         }
     }
 }

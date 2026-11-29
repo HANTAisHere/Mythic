@@ -86,6 +86,11 @@ struct ContainerSettingsView: View {
 
         if let selectedContainerURL,
            let container = try? Wine.getContainerObject(at: selectedContainerURL) {
+            // outside the group below: a container whose engine is missing must still be able to switch away
+            ContainerEnginePicker(container: container)
+                .disabled(variables.getVariable("booting") == true)
+                .id(selectedContainerURL)
+
             Group {
                 Toggle("Performance HUD", isOn: Binding(
                     get: { container.settings.metalHUD },
@@ -201,7 +206,7 @@ struct ContainerSettingsView: View {
                     windowsVersionSuccess = true
                 }
             }
-            .disabled(!Engine.isInstalled)
+            .disabled(!Wine.engine(forContainerAt: container.url).isAvailable)
             .id(selectedContainerURL)
         } else if let selectedContainerURL,
                   Wine.containerExists(at: selectedContainerURL) {
@@ -239,4 +244,63 @@ struct ContainerSettingsView: View {
         )
     }
     .formStyle(.grouped)
+}
+
+/// Chooses the Wine engine a container runs on.
+struct ContainerEnginePicker: View {
+    let container: Wine.Container
+
+    @State private var engines: [WineEngine] = WineEngine.all()
+    @State private var pendingEngineID: String?
+    @State private var isSwitchConfirmationPresented: Bool = false
+    @State private var switchError: Error?
+
+    private var currentID: String { container.settings.engineID ?? WineEngine.builtInID }
+
+    var body: some View {
+        Picker("Engine", selection: Binding(
+            get: { currentID },
+            set: { newID in
+                guard newID != currentID else { return }
+                pendingEngineID = newID
+                isSwitchConfirmationPresented = true
+            }
+        )) {
+            ForEach(engines) { engine in
+                Text(engine.isAvailable ? engine.name : "\(engine.name) (missing)")
+                    .tag(engine.id)
+            }
+            // a removed engine: keep the picker's current value displayable
+            if !engines.contains(where: { $0.id == currentID }) {
+                Text("Removed engine").tag(currentID)
+            }
+        }
+        .onAppear { engines = WineEngine.all() }
+        .alert("Switch this container's engine?", isPresented: $isSwitchConfirmationPresented) {
+            Button("Switch") { switchEngine() }
+            Button("Cancel", role: .cancel) { pendingEngineID = nil }
+        } message: {
+            Text("""
+                Windows® programs running in this container will be closed. A newer Wine version upgrades the \
+                container the first time it runs, and switching back to an older one afterwards may not work.
+                """)
+        }
+        .alert("Unable to switch engines.", isPresented: .constant(switchError != nil), presenting: switchError) { _ in
+            Button("OK") { switchError = nil }
+        } message: { error in
+            Text(error.localizedDescription)
+        }
+    }
+
+    private func switchEngine() {
+        guard let pendingEngineID else { return }
+        defer { self.pendingEngineID = nil }
+        do {
+            // stop the old engine's wineserver first: two different wineservers on one prefix conflict
+            try Wine.killAll(at: container.url)
+            container.settings.engineID = pendingEngineID == WineEngine.builtInID ? nil : pendingEngineID
+        } catch {
+            switchError = error
+        }
+    }
 }

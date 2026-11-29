@@ -14,6 +14,7 @@ struct ContainerCreationView: View {
     @Binding var isPresented: Bool
 
     @State private var containerName: String = "My Container"
+    @State private var engineID: String = WineEngine.builtInID
     @State private var containerURL: URL = Wine.containersDirectory!
 
     @State private var isContainerURLFileImporterPresented: Bool = false
@@ -32,6 +33,12 @@ struct ContainerCreationView: View {
 
             Form {
                 TextField("Choose a name for your container:", text: $containerName)
+
+                Picker("Engine", selection: $engineID) {
+                    ForEach(WineEngine.all()) { engine in
+                        Text(engine.name).tag(engine.id)
+                    }
+                }
                 
                 HStack {
                     VStack(alignment: .leading) {
@@ -93,7 +100,11 @@ struct ContainerCreationView: View {
                     Task(priority: .userInitiated) {
                         withAnimation { isBooting = true }
                         do {
-                            _ = try await Wine.createContainer(baseURL: containerURL, name: containerName)
+                            _ = try await Wine.createContainer(
+                                baseURL: containerURL,
+                                name: containerName,
+                                settings: .init(engineID: engineID == WineEngine.builtInID ? nil : engineID)
+                            )
                             withAnimation { isBooting = false }
                             isPresented = false
                         } catch {
