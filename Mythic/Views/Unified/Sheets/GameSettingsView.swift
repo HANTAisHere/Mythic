@@ -247,6 +247,8 @@ struct GameSettingsView: View {
             }
         }
         .ignoresSafeArea(edges: .top)
+        // keep an argument that was typed but not submitted with Return (upstream #270)
+        .onDisappear(perform: submitLaunchArgument)
 
         bottomBar
     }

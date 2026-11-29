@@ -139,6 +139,7 @@
 		7E576F7CF5837538E90FDB3B /* GameLibraryCodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E571AD1E4ECCE4F4D3318A3 /* GameLibraryCodingTests.swift */; };
 		7E5719CE20F63178A27CDFAD /* LocalGameMoveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E574D4EBFD7C06871D55465 /* LocalGameMoveTests.swift */; };
 		7E579085A579AAE9441533F3 /* EpicUserDecodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57C2B30D5E9243BEBD353E /* EpicUserDecodingTests.swift */; };
+		7E57A0B8365F3C71145C3627 /* GameDataStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57B76F1B073A7CB3F44DF2 /* GameDataStoreTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -296,6 +297,7 @@
 		7E571AD1E4ECCE4F4D3318A3 /* GameLibraryCodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLibraryCodingTests.swift; sourceTree = "<group>"; };
 		7E574D4EBFD7C06871D55465 /* LocalGameMoveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalGameMoveTests.swift; sourceTree = "<group>"; };
 		7E57C2B30D5E9243BEBD353E /* EpicUserDecodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpicUserDecodingTests.swift; sourceTree = "<group>"; };
+		7E57B76F1B073A7CB3F44DF2 /* GameDataStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameDataStoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -694,6 +696,7 @@
 				7E571AD1E4ECCE4F4D3318A3 /* GameLibraryCodingTests.swift */,
 				7E574D4EBFD7C06871D55465 /* LocalGameMoveTests.swift */,
 				7E57C2B30D5E9243BEBD353E /* EpicUserDecodingTests.swift */,
+				7E57B76F1B073A7CB3F44DF2 /* GameDataStoreTests.swift */,
 			);
 			path = MythicTests;
 			sourceTree = "<group>";
@@ -999,6 +1002,7 @@
 				7E576F7CF5837538E90FDB3B /* GameLibraryCodingTests.swift in Sources */,
 				7E5719CE20F63178A27CDFAD /* LocalGameMoveTests.swift in Sources */,
 				7E579085A579AAE9441533F3 /* EpicUserDecodingTests.swift in Sources */,
+				7E57A0B8365F3C71145C3627 /* GameDataStoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
