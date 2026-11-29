@@ -130,3 +130,75 @@ struct InstallerIntegrationTests {
         #expect(InstallerScan.suggestedTitle(for: first, inContainerAt: container.url) == "Fake Game")
     }
 }
+
+/// Launch failures explained, with real Wine: Tools/broken-programs built with mingw, run through
+/// `LocalGameManager.runWindowsExecutable` like a Play click. Opt-in:
+///   TEST_RUNNER_MYTHIC_BROKEN_PROGRAMS=<folder with missing-dll.exe, null-crash.exe, quits-silently.exe, d3dtest.exe>
+/// (plus unimplemented-function.exe). Each run's real log is copied to <folder>/logs for the unit-test fixtures.
+private let brokenProgramsFolder = ProcessInfo.processInfo.environment["MYTHIC_BROKEN_PROGRAMS"]
+
+@Suite(.serialized, .enabled(if: brokenProgramsFolder != nil, "set MYTHIC_BROKEN_PROGRAMS to run"))
+@MainActor
+struct LaunchFailureIntegrationTests {
+    @Test(.timeLimit(.minutes(10)))
+    func failuresAreExplainedAndWorkingProgramsAreNot() async throws {
+        let folder = URL(filePath: try #require(brokenProgramsFolder))
+        let logsOut = folder.appending(path: "logs")
+        try FileManager.default.createDirectory(at: logsOut, withIntermediateDirectories: true)
+
+        let base = FileManager.default.temporaryDirectory.appending(path: "MythicLaunchE2E-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        let container = try await Wine.createContainer(baseURL: base, name: "launch")
+        var gameIDs: [String] = []
+        defer {
+            try? Wine.killAll(at: container.url)
+            try? Wine.deleteContainer(containerURL: container.url)
+            try? FileManager.default.removeItem(at: base)
+            for id in gameIDs { try? FileManager.default.removeItem(at: GameLaunchLog.directory(forGameID: id)) }
+        }
+
+        func run(_ name: String) throws -> LaunchFailedError? {
+            let id = "MythicTests-\(name)-\(UUID().uuidString)"
+            gameIDs.append(id)
+            let environment = GameLaunchLog.quietWineDebug(try Wine.assembleEnvironmentVariables(forContainerAtURL: container.url))
+            defer {
+                if let log = GameLaunchLog.logs(forGameID: id).first {
+                    try? FileManager.default.removeItem(at: logsOut.appending(path: "\(name).log"))
+                    try? FileManager.default.copyItem(at: log, to: logsOut.appending(path: "\(name).log"))
+                }
+            }
+            do {
+                try LocalGameManager.runWindowsExecutable(folder.appending(path: "\(name).exe"), arguments: [],
+                                                          gameID: id, title: name, containerURL: container.url,
+                                                          environment: environment)
+                return nil
+            } catch let failure as LaunchFailedError {
+                return failure
+            }
+        }
+
+        let missing = try #require(try run("missing-dll"), "a missing DLL must not be silent")
+        let missingKind = try #require(missing.diagnoses.first?.kind)
+        guard case .missingLibrary(let dll, let neededBy) = missingKind else {
+            Issue.record("expected a missing library, got \(missing.diagnoses)"); return
+        }
+        #expect(dll.lowercased() == "physxloader.dll")
+        #expect(neededBy?.hasSuffix("missing-dll.exe") == true)
+        #expect(missing.diagnoses.first?.winetricksVerb == "physx")
+        #expect(missing.logURL != nil)
+
+        // Wine has its own msvcp140.dll; a function it lacks is the realistic "missing runtime" case
+        let unimplemented = try #require(try run("unimplemented-function"), "an unimplemented function must not be silent")
+        #expect(unimplemented.diagnoses.first?.kind == .unimplementedFunction(dll: "msvcp140.dll", function: "MythicTestOnly_Missing"))
+        #expect(unimplemented.diagnoses.first?.winetricksVerb == "vcrun2022")
+
+        let crash = try #require(try run("null-crash"), "a crash must not be silent")
+        #expect(crash.diagnoses.contains { $0.kind == .crash(nullPointer: true) }, "\(crash.diagnoses)")
+
+        let silent = try #require(try run("quits-silently"), "a non-zero quick exit must not be silent")
+        #expect(silent.exitCode == 3)
+        #expect(silent.diagnoses.isEmpty)
+
+        #expect(try run("d3dtest") == nil, "a program that works must not be reported as failing")
+    }
+}

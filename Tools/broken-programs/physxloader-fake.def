@@ -1,0 +1,3 @@
+LIBRARY PhysXLoader.dll
+EXPORTS
+    NxCreatePhysicsSDK

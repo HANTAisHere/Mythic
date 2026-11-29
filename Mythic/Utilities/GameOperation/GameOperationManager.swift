@@ -79,12 +79,19 @@ import DockProgress
                 
                 let alert = NSAlert()
                 alert.messageText = String(localized: "Unable to complete operation [\(operation.description)].")
-                alert.informativeText = error.localizedDescription
+                alert.informativeText = [error.localizedDescription, (error as? LocalizedError)?.recoverySuggestion]
+                    .compactMap { $0 }.joined(separator: "\n\n")
                 alert.alertStyle = .critical
                 alert.addButton(withTitle: String(localized: "OK"))
-                
+                let logURL = (error as? LaunchFailedError)?.logURL
+                if logURL != nil { alert.addButton(withTitle: String(localized: "Show Log")) }
+
                 if let window = NSApp.windows.first {
-                    alert.beginSheetModal(for: window)
+                    alert.beginSheetModal(for: window) { response in
+                        if response == .alertSecondButtonReturn, let logURL {
+                            NSWorkspace.shared.activateFileViewerSelecting([logURL])
+                        }
+                    }
                 }
             }
 

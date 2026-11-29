@@ -83,26 +83,52 @@ class LocalGameManager {
                 guard let containerURL = game.containerURL else { throw Wine.Container.DoesNotExistError() }
                 let container = try Wine.getContainerObject(at: containerURL)
 
-                var environment: [String: String] = .init()
-                environment = game.launchEnvironment(base: try Wine.assembleEnvironmentVariables(forContainerAtURL: container.url))
+                let environment = GameLaunchLog.quietWineDebug(
+                    game.launchEnvironment(base: try Wine.assembleEnvironmentVariables(forContainerAtURL: container.url))
+                )
 
                 if UserDefaults.standard.bool(forKey: "minimiseOnGameLaunch") {
                     NSApp.windows.first?.miniaturize(nil)
                 }
                 
-                let process: Process = .init()
-                process.arguments = [location.path] + game.launchArguments
-                process.environment = environment
-                Wine.transformProcess(process, containerURL: containerURL)
-                
-                try process.run()
-                
-                process.waitUntilExit()
+                try runWindowsExecutable(location, arguments: game.launchArguments, gameID: game.id, title: game.title,
+                                         containerURL: containerURL, environment: environment)
             }
         }
 
         Game.operationManager.queueOperation(operation)
         return operation
+    }
+
+    /// Runs a Windows program in a container the way a game launch does, writing its output to a
+    /// ``GameLaunchLog`` and throwing ``LaunchFailedError`` when it closes straight away or crashes.
+    static func runWindowsExecutable(_ executable: URL, arguments: [String], gameID: String, title: String,
+                                     containerURL: URL, environment: [String: String]) throws {
+        let process: Process = .init()
+        process.arguments = [executable.path] + arguments
+        process.environment = environment
+        Wine.transformProcess(process, containerURL: containerURL)
+
+        // Wine's output goes to the launch log, so a failed start can be explained (and shown)
+        let launchLog = try? GameLaunchLog.begin(gameID: gameID, title: title, executable: executable,
+                                                 arguments: arguments, containerURL: containerURL,
+                                                 environment: environment)
+        if let launchLog {
+            process.standardOutput = launchLog.handle
+            process.standardError = launchLog.handle
+        }
+
+        let startedAt: Date = .now
+        try process.run()
+        process.waitUntilExit()
+        let duration = Date.now.timeIntervalSince(startedAt)
+        launchLog?.finish(exitCode: process.terminationStatus, duration: duration)
+
+        if let failure = LaunchFailedError.evaluate(title: title, exitCode: process.terminationStatus,
+                                                    duration: duration, log: launchLog?.contents ?? "",
+                                                    logURL: launchLog?.url) {
+            throw failure
+        }
     }
 
     @discardableResult

@@ -1,0 +1,7 @@
+----
+wine: Unhandled page fault on write access to 0000000000000000 at address 00000001400014A9 (thread 0168), starting debugger...
+0168:err:seh:start_debugger Couldn't start debugger L"winedbg --auto 356 56" (2)
+Read the Wine Developers Guide on how to set up winedbg or another debugger
+
+----
+Exited with code 5 after 0.2 s

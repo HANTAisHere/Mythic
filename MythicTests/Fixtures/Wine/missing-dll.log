@@ -1,0 +1,6 @@
+----
+0150:err:module:import_dll Library PhysXLoader.dll (which is needed by L"Z:\\tmp\\broken\\missing-dll.exe") not found
+0150:err:module:LdrInitializeThunk Importing dlls for L"Z:\\tmp\\broken\\missing-dll.exe" failed, status c0000135
+
+----
+Exited with code 53 after 0.1 s

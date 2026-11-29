@@ -397,13 +397,16 @@ final class SteamGameManager {
                 // install directory and so must we.
                 process.currentDirectoryURL = location
                 // Environment first: `transformProcess` replaces `process.environment` wholesale.
-                process.environment = Game.launchEnvironment(
+                process.environment = GameLaunchLog.quietWineDebug(Game.launchEnvironment(
                     base: try Wine.assembleEnvironmentVariables(forContainerAtURL: container.url),
                     game: gameEnvironment
-                )
+                ))
                 Wine.transformProcess(process, containerURL: containerURL)
 
                 let diagnostics: LaunchDiagnostics = .init()
+                let launchLog = try? GameLaunchLog.begin(gameID: appID, title: title, executable: executableURL,
+                                                         arguments: arguments, containerURL: containerURL,
+                                                         environment: process.environment ?? [:])
                 let startedAt: Date = .now
 
                 try await withTaskCancellationHandler {
@@ -411,13 +414,24 @@ final class SteamGameManager {
                     // on stderr, and that explanation was previously discarded.
                     try await process.runStreamed(throwsOnChunkError: false) { chunk in
                         diagnostics.record(chunk.output)
+                        launchLog?.append(chunk.output + "\n")
                         return nil
                     }
                 } onCancel: {
                     process.interrupt()
                 }
 
-                guard Date.now.timeIntervalSince(startedAt) >= immediateExitThreshold else {
+                let duration = Date.now.timeIntervalSince(startedAt)
+                launchLog?.finish(exitCode: process.terminationStatus, duration: duration)
+                // a recognised cause beats the generic "closed immediately"
+                if let failure = LaunchFailedError.evaluate(title: title, exitCode: process.terminationStatus,
+                                                            duration: duration, log: launchLog?.contents ?? diagnostics.tail,
+                                                            logURL: launchLog?.url),
+                   !failure.diagnoses.isEmpty {
+                    throw failure
+                }
+
+                guard duration >= immediateExitThreshold else {
                     throw ImmediateExitError(
                         title: title,
                         isSteamClientMissing: !containerHasSteamClient(at: containerURL),

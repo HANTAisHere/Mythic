@@ -1,0 +1,8 @@
+----
+wine: Call from 000000017002E8C8 to unimplemented function msvcp140.dll.MythicTestOnly_Missing, aborting
+wine: Unimplemented function msvcp140.dll.MythicTestOnly_Missing called at address 000000017002E8C8 (thread 0158), starting debugger...
+0158:err:seh:start_debugger Couldn't start debugger L"winedbg --auto 340 56" (2)
+Read the Wine Developers Guide on how to set up winedbg or another debugger
+
+----
+Exited with code 1 after 0.2 s
