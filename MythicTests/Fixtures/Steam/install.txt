@@ -1,0 +1,21 @@
+steamcmd.sh[4063]: Starting  /tmp/steamcmd/cmd/steamcmd
+Redirecting stderr to '/tmp/steamcmd/home/Library/Application Support/Steam/logs/stderr.txt'
+Logging directory: '/tmp/steamcmd/home/Library/Application Support/Steam/logs'
+[  0%] Checking for available updates...
+[----] Verifying installation...
+Steam Console Client (c) Valve Corporation - version 1794537082
+-- type 'quit' to exit --
+Loading Steam API...OK
+"@ShutdownOnFailedCommand" = "0"
+"@NoPromptForPassword" = "1"
+"@sSteamCmdForcePlatformType" = "windows"
+
+Connecting anonymously to Steam Public...OK
+Waiting for client config...OK
+Waiting for user info...OK
+ Update state (0x3) reconfiguring, progress: 0.00 (0 / 0)
+ Update state (0x61) downloading, progress: 26.27 (17825792 / 67863136)
+ Update state (0x61) downloading, progress: 90.73 (61571680 / 67863136)
+ Update state (0x0) unknown, progress: 0.00 (0 / 0)
+Success! App '1007' fully installed.
+Unloading Steam API...OK

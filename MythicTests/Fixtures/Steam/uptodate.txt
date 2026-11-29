@@ -1,0 +1,32 @@
+steamcmd.sh[4089]: Starting  /tmp/steamcmd/cmd/steamcmd
+Redirecting stderr to '/tmp/steamcmd/home/Library/Application Support/Steam/logs/stderr.txt'
+Logging directory: '/tmp/steamcmd/home/Library/Application Support/Steam/logs'
+[  0%] Checking for available updates...
+[----] Verifying installation...
+Steam Console Client (c) Valve Corporation - version 1794537082
+-- type 'quit' to exit --
+Loading Steam API...src/common/iopollinghelpers_osx.cpp (109) : Unexpected thread race for CIOPollingHelper construction
+OK
+"@ShutdownOnFailedCommand" = "0"
+"@NoPromptForPassword" = "1"
+"@sSteamCmdForcePlatformType" = "windows"
+
+Connecting anonymously to Steam Public...OK
+Waiting for client config...OK
+Waiting for user info...OK
+Success! App '1007' already up to date.
+App Status 1007 "Steamworks SDK Redist":
+ - license state: Subscribed,Permanent,Invalid OS Type (OwnerID 4256517190)
+ - release state: released
+ - install state: Fully Installed
+ - install folder: "/tmp/steamcmd/games"
+ - install size: 67863136 bytes (BuildID 25329704)
+ - mounted depots:
+   1004 : 67.86 MB (manifest 7604377918839582995)
+ - update state: not running
+ - update stats: staged 64/64 MB (100%), downloaded 23/23 MB (100%)
+User Config 1007: 
+"UserConfig"
+{
+}
+Unloading Steam API...OK

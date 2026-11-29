@@ -154,6 +154,7 @@
 		7E577ABE9248B40055425109 /* WineEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57504E2ADE16A3B897F8A8 /* WineEngine.swift */; };
 		7E57A14062F8CD9EC6A9CC07 /* WineEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57D3D94B91FEAB9971489E /* WineEngineTests.swift */; };
 		7E571E317317A6296659ABA0 /* EngineIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E575C28B4F2F9AC2B1D0E73 /* EngineIntegrationTests.swift */; };
+		7E57F2292D09452AD4A5CE54 /* SteamCMDParsingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E573D8D79ADA4B57E15E078 /* SteamCMDParsingTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -326,6 +327,7 @@
 		7E57504E2ADE16A3B897F8A8 /* WineEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WineEngine.swift; sourceTree = "<group>"; };
 		7E57D3D94B91FEAB9971489E /* WineEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WineEngineTests.swift; sourceTree = "<group>"; };
 		7E575C28B4F2F9AC2B1D0E73 /* EngineIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineIntegrationTests.swift; sourceTree = "<group>"; };
+		7E573D8D79ADA4B57E15E078 /* SteamCMDParsingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SteamCMDParsingTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -755,6 +757,7 @@
 				7E57F4FD538D1D253B37EEA4 /* EpicSignInPageTests.swift */,
 				7E57D3D94B91FEAB9971489E /* WineEngineTests.swift */,
 				7E575C28B4F2F9AC2B1D0E73 /* EngineIntegrationTests.swift */,
+				7E573D8D79ADA4B57E15E078 /* SteamCMDParsingTests.swift */,
 			);
 			path = MythicTests;
 			sourceTree = "<group>";
@@ -1075,6 +1078,7 @@
 				7E5774839B9A1266D6B64986 /* EpicSignInPageTests.swift in Sources */,
 				7E57A14062F8CD9EC6A9CC07 /* WineEngineTests.swift in Sources */,
 				7E571E317317A6296659ABA0 /* EngineIntegrationTests.swift in Sources */,
+				7E57F2292D09452AD4A5CE54 /* SteamCMDParsingTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
