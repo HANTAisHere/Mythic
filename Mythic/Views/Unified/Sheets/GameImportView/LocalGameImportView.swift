@@ -18,6 +18,9 @@ struct LocalGameImportView: View {
     @Bindable var gameDataStore: GameDataStore = .shared
     
     @Binding var isPresented: Bool
+    /// Prefilled when a file was dropped onto the library.
+    var initialLocation: URL?
+    var initialPlatform: Game.Platform?
     
     @State private var game: LocalGame = .init(title: .init(),
                                                installationState: .uninstalled)
@@ -139,6 +142,11 @@ struct LocalGameImportView: View {
                 .buttonStyle(.borderedProminent)
             }
             .padding([.horizontal, .bottom])
+        }
+        .onAppear {
+            // platform first: the location's onChange records the installation with the current platform
+            if let initialPlatform { platform = initialPlatform }
+            if let initialLocation { location = initialLocation }
         }
     }
 }

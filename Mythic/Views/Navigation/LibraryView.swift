@@ -17,12 +17,44 @@ struct LibraryView: View {
     @ObservedObject private var variables: VariableManager = .shared
 
     @State private var isGameImportSheetPresented = false
+    @State private var droppedFile: DroppedFile?
+    @State private var isDropTargeted = false
     @Bindable var gameListViewModel: GameListViewModel = .shared
     @CodableAppStorage("gameListLayout") var gameListLayout: GameListViewModel.Layout = .grid
 
     var body: some View {
         GameListView()
             .navigationTitle("Library")
+            // drop a game's .app/.exe, or its installer, onto the library (upstream #285)
+            .dropDestination(for: URL.self) { urls, _ in
+                guard let file = urls.lazy.compactMap(DroppedFile.classify).first else { return false }
+                droppedFile = file
+                return true
+            } isTargeted: { isDropTargeted = $0 }
+            .overlay {
+                if isDropTargeted {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(Color.accentColor, style: .init(lineWidth: 3, dash: [8]))
+                        .overlay(Label("Drop a game or its installer", systemImage: "plus.app")
+                            .font(.title3.bold())
+                            .padding()
+                            .background(.regularMaterial, in: .capsule))
+                        .padding(8)
+                        .allowsHitTesting(false)
+                }
+            }
+            .sheet(item: $droppedFile) { file in
+                let isPresented: Binding<Bool> = .init(get: { droppedFile != nil },
+                                                       set: { if !$0 { droppedFile = nil } })
+                switch file {
+                case .game(let url, let platform):
+                    LocalGameImportView(isPresented: isPresented, initialLocation: url, initialPlatform: platform)
+                        .frame(minWidth: 750, minHeight: 350)
+                case .installer(let url):
+                    LocalGameInstallerView(isPresented: isPresented, initialInstallerURL: url)
+                        .frame(minWidth: 600, minHeight: 380)
+                }
+            }
         
             .toolbar {
                 ToolbarItem(placement: .status) {

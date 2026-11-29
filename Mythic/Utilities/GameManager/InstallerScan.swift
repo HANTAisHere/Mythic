@@ -75,3 +75,34 @@ enum InstallerScan {
         return executable.deletingPathExtension().lastPathComponent
     }
 }
+
+/// A file dropped onto the library (upstream #285) and what to do with it.
+enum DroppedFile: Identifiable, Equatable {
+    /// An app or a game's own executable: import it as it is.
+    case game(URL, platform: Game.Platform)
+    /// An installer: run it, then import what it installed.
+    case installer(URL)
+
+    var id: URL { url }
+    var url: URL {
+        switch self {
+        case .game(let url, _), .installer(let url): url
+        }
+    }
+
+    static func classify(_ url: URL) -> DroppedFile? {
+        let name = url.deletingPathExtension().lastPathComponent.lowercased()
+        switch url.pathExtension.lowercased() {
+        case "app":
+            return .game(url, platform: .macOS)
+        case "msi":
+            return .installer(url)
+        case "exe":
+            if name.hasPrefix("unins") { return nil } // an uninstaller is neither
+            let looksLikeInstaller = ["setup", "install", "installer"].contains { name.contains($0) }
+            return looksLikeInstaller ? .installer(url) : .game(url, platform: .windows)
+        default:
+            return nil
+        }
+    }
+}

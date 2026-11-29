@@ -65,3 +65,26 @@ struct InstallerScanTests {
         #expect(InstallerScan.suggestedTitle(for: container.appending(path: "drive_c/\(path)"), inContainerAt: container) == title)
     }
 }
+
+/// Files dropped onto the library (upstream #285).
+struct DroppedFileTests {
+    @Test(arguments: [
+        ("/Applications/Game.app", "game-macOS"),
+        ("/tmp/Game.exe", "game-windows"),
+        ("/tmp/GameSetup.exe", "installer"),
+        ("/tmp/setup_witcher3_v4.04.exe", "installer"),
+        ("/tmp/Install Game.exe", "installer"),
+        ("/tmp/game.msi", "installer"),
+        ("/tmp/unins000.exe", "none"),
+        ("/tmp/readme.txt", "none")
+    ])
+    func classifies(path: String, expected: String) {
+        let result: String = switch DroppedFile.classify(URL(filePath: path)) {
+        case .game(_, .macOS): "game-macOS"
+        case .game(_, .windows): "game-windows"
+        case .installer: "installer"
+        case nil: "none"
+        }
+        #expect(result == expected)
+    }
+}
