@@ -1,0 +1,62 @@
+[
+ {
+  "tag_name": "11.21",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-10-31T12:50:09Z",
+  "assets": [
+   {
+    "name": "wine-devel-11.21-osx64.tar.xz",
+    "size": 225612636,
+    "browser_download_url": "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.21/wine-devel-11.21-osx64.tar.xz",
+    "digest": "sha256:9909b486657e10ab66c7279371ae1f990345b596b3b1b3a0cf21f28af24fa0ce"
+   },
+   {
+    "name": "wine-staging-11.21-osx64.tar.xz",
+    "size": 228148688,
+    "browser_download_url": "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.21/wine-staging-11.21-osx64.tar.xz",
+    "digest": "sha256:d7bcd5abf4df27aae397a7898aef074fea4a2e0b51e0a55aa9659517bbf9d452"
+   }
+  ]
+ },
+ {
+  "tag_name": "11.20",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-10-29T04:08:38Z",
+  "assets": [
+   {
+    "name": "wine-devel-11.20-osx64.tar.xz",
+    "size": 225619020,
+    "browser_download_url": "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.20/wine-devel-11.20-osx64.tar.xz",
+    "digest": "sha256:33bbe09ac5d867d75d6d3aef23b66d25ff81cb62c33bc3f405c138bbf7195ad7"
+   },
+   {
+    "name": "wine-staging-11.20-osx64.tar.xz",
+    "size": 227975304,
+    "browser_download_url": "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.20/wine-staging-11.20-osx64.tar.xz",
+    "digest": "sha256:4df858c5e72920deaf123cbc29fa2b9e64c23bcf2dea59e0a7047b879b9cd952"
+   }
+  ]
+ },
+ {
+  "tag_name": "11.18",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-09-25T15:27:48Z",
+  "assets": [
+   {
+    "name": "wine-devel-11.18-osx64.tar.xz",
+    "size": 190974384,
+    "browser_download_url": "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.18/wine-devel-11.18-osx64.tar.xz",
+    "digest": "sha256:aa0ea4c82e636ae7bca2076387cb0a5affa26509ad13f119ecd0d62bd7ba6f82"
+   },
+   {
+    "name": "wine-staging-11.18-osx64.tar.xz",
+    "size": 193105336,
+    "browser_download_url": "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.18/wine-staging-11.18-osx64.tar.xz",
+    "digest": "sha256:b63704b91af269bc026a87f12bd297c4a50caaf570c322e600b6621ef918f127"
+   }
+  ]
+ }
+]

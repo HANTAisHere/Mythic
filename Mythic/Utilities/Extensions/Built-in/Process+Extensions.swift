@@ -44,7 +44,11 @@ extension Process {
         if let data = try stderr.fileHandleForReading.readToEnd() {
             decodedStandardError = .init(data: data, encoding: .utf8)
         }
-        
+
+        // Output closing isn't the same as exiting: without this, reading `terminationStatus` afterwards
+        // raises "task still running" and crashes the caller, as the async overload already avoids.
+        self.waitUntilExit()
+
         return .init(standardOutput: decodedStandardOutput,
                      standardError: decodedStandardError)
     }

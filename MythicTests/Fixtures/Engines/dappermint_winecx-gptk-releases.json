@@ -1,0 +1,80 @@
+[
+ {
+  "tag_name": "runtime-v4.8.1",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-10-25T22:42:53Z",
+  "assets": [
+   {
+    "name": "Libraries.tar.gz",
+    "size": 458712088,
+    "browser_download_url": "https://github.com/dappermint/winecx-gptk/releases/download/runtime-v4.8.1/Libraries.tar.gz",
+    "digest": "sha256:e8b23bafa4e41be6c8ad468581bc92b86758bfd13c6fb4091585a33a4ec257d7"
+   },
+   {
+    "name": "Libraries.tar.gz.sha256",
+    "size": 83,
+    "browser_download_url": "https://github.com/dappermint/winecx-gptk/releases/download/runtime-v4.8.1/Libraries.tar.gz.sha256",
+    "digest": "sha256:92019c7fffa20dde1fce47622640db3d583dd0ec412d007de18639a7af303ca0"
+   },
+   {
+    "name": "WhiskyWineVersion.plist",
+    "size": 501,
+    "browser_download_url": "https://github.com/dappermint/winecx-gptk/releases/download/runtime-v4.8.1/WhiskyWineVersion.plist",
+    "digest": "sha256:0a8f007d2de57f6418c3c96264b7bac89bb145ae2626a4905374744f75440519"
+   }
+  ]
+ },
+ {
+  "tag_name": "runtime-v4.7.4",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-10-25T20:09:00Z",
+  "assets": [
+   {
+    "name": "Libraries.tar.gz",
+    "size": 461979260,
+    "browser_download_url": "https://github.com/dappermint/winecx-gptk/releases/download/runtime-v4.7.4/Libraries.tar.gz",
+    "digest": "sha256:618c18dbcf4835438956024047fa4ab0a55ea0e0760ba59228e1a1ac6e180497"
+   },
+   {
+    "name": "Libraries.tar.gz.sha256",
+    "size": 83,
+    "browser_download_url": "https://github.com/dappermint/winecx-gptk/releases/download/runtime-v4.7.4/Libraries.tar.gz.sha256",
+    "digest": "sha256:48424d15d1a822c8870f76a5f83346bdd46b5128a7cc330b16b13880ea59e761"
+   },
+   {
+    "name": "WhiskyWineVersion.plist",
+    "size": 501,
+    "browser_download_url": "https://github.com/dappermint/winecx-gptk/releases/download/runtime-v4.7.4/WhiskyWineVersion.plist",
+    "digest": "sha256:484a514a06618b1d2398a144376ee71b08b9ee36abe87ba63fa0b1bb3d307620"
+   }
+  ]
+ },
+ {
+  "tag_name": "runtime-v4.7.3",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-09-17T11:50:59Z",
+  "assets": [
+   {
+    "name": "Libraries.tar.gz",
+    "size": 461131598,
+    "browser_download_url": "https://github.com/dappermint/winecx-gptk/releases/download/runtime-v4.7.3/Libraries.tar.gz",
+    "digest": "sha256:a4b5d63493f80698cce5cad8e7212d9a51c8292037b00c478f4652636fcfd331"
+   },
+   {
+    "name": "Libraries.tar.gz.sha256",
+    "size": 83,
+    "browser_download_url": "https://github.com/dappermint/winecx-gptk/releases/download/runtime-v4.7.3/Libraries.tar.gz.sha256",
+    "digest": "sha256:9c0c9e2402711cabda0eb20c7c82f810d55084f1cba77f9b76cf96607a4ef216"
+   },
+   {
+    "name": "WhiskyWineVersion.plist",
+    "size": 501,
+    "browser_download_url": "https://github.com/dappermint/winecx-gptk/releases/download/runtime-v4.7.3/WhiskyWineVersion.plist",
+    "digest": "sha256:10c335c71d08a9d0faa97ee4fe1f38f987f000295ec67bbb8baf97b1511da6f3"
+   }
+  ]
+ }
+]

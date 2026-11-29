@@ -21,6 +21,9 @@ struct WineEngine: Codable, Hashable, Identifiable, Sendable {
     var name: String
     /// The folder holding Wine's `bin/` and `lib/`.
     var wineRoot: URL
+    /// Set for engines installed from the catalog: the folder Mythic unpacked them into, which it owns
+    /// and deletes on removal. `nil` for engines the user added from elsewhere (never deleted).
+    var managedDirectory: URL?
 
     var isBuiltIn: Bool { id == Self.builtInID }
     var binDirectory: URL { wineRoot.appending(path: "bin", directoryHint: .isDirectory) }
@@ -120,7 +123,8 @@ extension WineEngine {
 
     /// Registers an existing Wine build. Adding the same folder twice returns the existing entry.
     @discardableResult
-    static func add(from url: URL, name: String? = nil, in defaults: UserDefaults = .standard) throws -> WineEngine {
+    static func add(from url: URL, name: String? = nil, managedDirectory: URL? = nil,
+                    in defaults: UserDefaults = .standard) throws -> WineEngine {
         guard let root = locateWineRoot(in: url) else { throw NotAWineBuildError() }
 
         var engines = added(in: defaults)
@@ -129,7 +133,7 @@ extension WineEngine {
         }
         if isSameFolder(root, builtIn.wineRoot) { return builtIn }
 
-        var engine = WineEngine(id: UUID().uuidString, name: "", wineRoot: root)
+        var engine = WineEngine(id: UUID().uuidString, name: "", wineRoot: root, managedDirectory: managedDirectory)
         engine.name = name ?? defaultName(for: url, engine: engine)
         engines.append(engine)
         try defaults.encodeAndSet(engines, forKey: addedEnginesKey)
@@ -137,10 +141,15 @@ extension WineEngine {
         return engine
     }
 
-    /// Forgets an added engine. Its files are left alone; containers using it fall back to the Mythic Engine.
+    /// Forgets an added engine; containers using it fall back to the Mythic Engine. A catalog-installed
+    /// engine's folder is deleted too; anything the user added from elsewhere is left alone.
     static func remove(id: String, in defaults: UserDefaults = .standard) throws {
-        let engines = added(in: defaults).filter { $0.id != id }
-        try defaults.encodeAndSet(engines, forKey: addedEnginesKey)
+        let all = added(in: defaults)
+        try defaults.encodeAndSet(all.filter { $0.id != id }, forKey: addedEnginesKey)
+        if let managed = all.first(where: { $0.id == id })?.managedDirectory,
+           isSameFolder(managed.deletingLastPathComponent(), EngineInstaller.enginesDirectory) {
+            try? FileManager.default.removeItem(at: managed)
+        }
     }
 
     static func rename(id: String, to name: String, in defaults: UserDefaults = .standard) throws {
