@@ -101,8 +101,15 @@ final class Wine { // TODO: https://forum.winehq.org/viewtopic.php?t=15416
         // a missing engine still gets a concrete path, so `run()` fails rather than running something else
         process.executableURL = engine.wineExecutableURL ?? engine.binDirectory.appending(path: "wine64")
         
-        let capturedEnvironment = process.environment
-        process.environment = constructEnvironment(with: containerURL, additionalVariables: capturedEnvironment ?? [:])
+        var capturedEnvironment = process.environment ?? [:]
+        // every process sharing a prefix (and so a wineserver) must agree on msync, or the next one fails with
+        // "make sure no stale wineserver instances are running without WINEMSYNC" -- e.g. a game launched right
+        // after the container was created or changed. Launches already set it; do the same for everything else.
+        if capturedEnvironment["WINEMSYNC"] == nil,
+           let settings = (try? getContainerObject(at: containerURL))?.settings {
+            capturedEnvironment["WINEMSYNC"] = settings.msync.numericalValue.description
+        }
+        process.environment = constructEnvironment(with: containerURL, additionalVariables: capturedEnvironment)
     }
 
     static func tasklist(for containerURL: URL) async throws -> [Container.Process] {
@@ -205,8 +212,7 @@ final class Wine { // TODO: https://forum.winehq.org/viewtopic.php?t=15416
             let newContainer = Container(name: name, url: url, settings: settings)
             let result = try await boot(at: url, parameters: .prefixInit)
 
-            // swiftlint:disable:next force_try
-            guard result.standardError?.contains(try! Regex(#"wine: configuration in (.*?) has been updated\."#)) == true else {
+            guard Self.didInitialisePrefix(at: url, bootResult: result) else {
                 throw Container.UnableToBootError()
             }
 
@@ -222,6 +228,17 @@ final class Wine { // TODO: https://forum.winehq.org/viewtopic.php?t=15416
             log.error("\(formatLog(containerURL: url, description: "Unable to create container", error: error))")
             throw error
         }
+    }
+
+    /// Whether `wineboot --init` produced a usable prefix. Older Wine prints "wine: configuration in … has been
+    /// updated."; Wine 11 no longer does, so a complete prefix on disk (drive_c and system.reg) counts as well.
+    static func didInitialisePrefix(at url: URL, bootResult: Process.CommandResult) -> Bool {
+        // swiftlint:disable:next force_try
+        if bootResult.standardError?.contains(try! Regex(#"wine: configuration in (.*?) has been updated\."#)) == true {
+            return true
+        }
+        return containerExists(at: url)
+            && FileManager.default.fileExists(atPath: url.appending(path: "system.reg").path)
     }
 
     /// - Returns: Relevant environment variables as configured in a container for game launch.

@@ -146,3 +146,32 @@ struct WineEngineTests {
         #expect(decoded.engineID == "abc")
     }
 }
+
+/// `wineboot --init` success: Wine 11 stopped printing the "configuration … has been updated" line.
+struct PrefixInitialisationTests {
+    static func prefix(withDriveC: Bool, withSystemReg: Bool) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "MythicTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        if withDriveC { try FileManager.default.createDirectory(at: url.appending(path: "drive_c"), withIntermediateDirectories: true) }
+        if withSystemReg { try Data().write(to: url.appending(path: "system.reg")) }
+        return url
+    }
+
+    @Test func oldWineMessageCounts() throws {
+        let url = try Self.prefix(withDriveC: false, withSystemReg: false)
+        let result = Process.CommandResult(standardOutput: nil,
+                                           standardError: "wine: configuration in L\"\(url.path)\" has been updated.\n")
+        #expect(Wine.didInitialisePrefix(at: url, bootResult: result))
+    }
+
+    @Test func wine11WithoutMessageCountsWhenPrefixIsComplete() throws {
+        let url = try Self.prefix(withDriveC: true, withSystemReg: true)
+        let result = Process.CommandResult(standardOutput: nil, standardError: "[mvk-info] MoltenVK version 1.4.0\n")
+        #expect(Wine.didInitialisePrefix(at: url, bootResult: result))
+    }
+
+    @Test func incompletePrefixFails() throws {
+        let url = try Self.prefix(withDriveC: true, withSystemReg: false)
+        #expect(!Wine.didInitialisePrefix(at: url, bootResult: .init(standardOutput: nil, standardError: "")))
+    }
+}
