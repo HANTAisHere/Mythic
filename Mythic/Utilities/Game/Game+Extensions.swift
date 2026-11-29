@@ -89,3 +89,40 @@ extension Game.InstallationState: Comparable {
         }
     }
 }
+
+// MARK: - Removable drives
+// Upstream #298: a game on an ejected drive is still installed; say the drive is missing instead of failing oddly.
+extension Game {
+    /// The name of the drive this game is installed on, when that drive isn't connected; otherwise `nil`.
+    final var disconnectedDriveName: String? {
+        guard case .installed(let location, _) = installationState else { return nil }
+        return Self.disconnectedDriveName(for: location)
+    }
+
+    /// `/Volumes/<name>/...` paths whose volume isn't mounted. Paths that resolve outside `/Volumes`
+    /// (the boot volume's `/Volumes/Macintosh HD -> /` link, ordinary paths) are never "disconnected".
+    static func disconnectedDriveName(for location: URL) -> String? {
+        let components = location.standardizedFileURL.resolvingSymlinksInPath().pathComponents
+        guard components.count > 2, components[0] == "/", components[1] == "Volumes" else { return nil }
+
+        let mountPoint = URL(filePath: "/Volumes").appending(path: components[2], directoryHint: .isDirectory)
+        // mounted means the mount point is the root of its own volume, not a leftover folder on the boot disk
+        let volume = (try? mountPoint.resourceValues(forKeys: [.volumeURLKey]))?.volume
+        if let volume, volume.standardizedFileURL.path == mountPoint.standardizedFileURL.path {
+            return nil
+        }
+        return components[2]
+    }
+
+    struct DriveDisconnectedError: LocalizedError {
+        let gameTitle: String
+        let driveName: String
+
+        var errorDescription: String? {
+            String(localized: "\"\(gameTitle)\" is on the drive \"\(driveName)\", which isn't connected.")
+        }
+        var recoverySuggestion: String? {
+            String(localized: "Connect the drive and try again.")
+        }
+    }
+}

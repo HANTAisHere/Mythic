@@ -443,6 +443,10 @@ extension GameCard {
             if GameDataStore.shared.recent == game {
                 SubscriptedTextView("Recent")
             }
+
+            if game.disconnectedDriveName != nil {
+                SubscriptedTextView("Drive Disconnected")
+            }
         }
     }
 

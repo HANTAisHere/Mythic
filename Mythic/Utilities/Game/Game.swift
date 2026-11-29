@@ -112,6 +112,9 @@ import AppKit
         guard case .installed = installationState else {
             throw CocoaError(.fileNoSuchFile)
         }
+        if let driveName = disconnectedDriveName {
+            throw DriveDisconnectedError(gameTitle: title, driveName: driveName)
+        }
 
         lastLaunched = .now
         try await _launch()
