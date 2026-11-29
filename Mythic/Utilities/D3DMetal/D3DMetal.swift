@@ -32,7 +32,7 @@ class D3DMetal {
         }
         
         let process: Process = .init()
-        process.executableURL = .init(filePath: "usr/bin/ditto")
+        process.executableURL = .init(filePath: "/usr/bin/ditto") // was relative: only worked with cwd "/"
         process.arguments = [librarySubdirectory.path,
                              Engine.directory.appending(path: "wine/lib").path]
         
