@@ -33,8 +33,9 @@ struct GameSettingsView: View {
                     ZStack(alignment: .bottomLeading) {
                         GameImageCard(url: game.horizontalImageURL, isImageEmpty: $isImageEmpty)
                             .aspectRatio(16/9, contentMode: .fill)
+                            // 75% of the sheet height left almost no room for the settings themselves
                             .frame(width: geometry.size.width,
-                                   height: geometry.size.height * 0.75)
+                                   height: min(geometry.size.height * 0.45, 320))
                             .glur(radius: 18,
                                   offset: 0.6,
                                   interpolation: 0.6)
@@ -251,6 +252,16 @@ struct GameSettingsView: View {
         .onDisappear(perform: submitLaunchArgument)
 
         bottomBar
+    }
+}
+
+extension GameSettingsView {
+    /// Most of the main window, but never smaller than the old fixed 700x380.
+    @MainActor static var preferredSheetSize: CGSize {
+        let window = NSApp.keyWindow ?? NSApp.mainWindow
+        let available = window?.contentLayoutRect.size ?? CGSize(width: 850, height: 600)
+        return CGSize(width: max(700, (available.width * 0.85).rounded()),
+                      height: max(380, (available.height * 0.85).rounded()))
     }
 }
 

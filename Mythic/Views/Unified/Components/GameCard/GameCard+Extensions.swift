@@ -383,8 +383,10 @@ extension GameCard {
                     }
                 }
                 .sheet(isPresented: $isGameSettingsSheetPresented) {
+                    // was a fixed 700x380 whatever the window size (upstream #283)
+                    let size = GameSettingsView.preferredSheetSize
                     GameSettingsView(game: $game, isPresented: $isGameSettingsSheetPresented)
-                        .frame(width: 700, height: 380)
+                        .frame(width: size.width, height: size.height)
                 }
                 .customTransform { view in
                     if #unavailable(macOS 26.0) {
