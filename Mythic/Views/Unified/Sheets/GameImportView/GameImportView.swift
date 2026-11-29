@@ -28,6 +28,10 @@ struct GameImportView: View {
                     Tab("Local", systemImage: "storefront") {
                         LocalGameImportView(isPresented: $isPresented)
                     }
+
+                    Tab("Installer", systemImage: "shippingbox") {
+                        LocalGameInstallerView(isPresented: $isPresented)
+                    }
                 }
                 .tabViewStyle(.sidebarAdaptable)
                 .tabViewSidebarHeader(content: { Text("Select storefront:") })
@@ -46,6 +50,11 @@ struct GameImportView: View {
                     LocalGameImportView(isPresented: $isPresented)
                         .tabItem {
                             Label("Local", systemImage: "storefront")
+                        }
+
+                    LocalGameInstallerView(isPresented: $isPresented)
+                        .tabItem {
+                            Label("Installer", systemImage: "shippingbox")
                         }
                 }
                 .padding()

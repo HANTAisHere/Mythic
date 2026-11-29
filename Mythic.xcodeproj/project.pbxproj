@@ -156,6 +156,10 @@
 		7E571E317317A6296659ABA0 /* EngineIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E575C28B4F2F9AC2B1D0E73 /* EngineIntegrationTests.swift */; };
 		7E57F2292D09452AD4A5CE54 /* SteamCMDParsingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E573D8D79ADA4B57E15E078 /* SteamCMDParsingTests.swift */; };
 		7E57DF08365BC5A9E6E87FDA /* GameEnvironmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57D7BCD865490602AA810D /* GameEnvironmentTests.swift */; };
+		7E57DC4ECA4EC65299EBE22E /* InstallerScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E572A926EA02B361B9052F1 /* InstallerScan.swift */; };
+		7E57362EB50C33239B2E4EC6 /* InstallerScanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E574BE2C4EACCA7882A2DFA /* InstallerScanTests.swift */; };
+		7E5733670D8F1712F9FFD73F /* WineInterface+Installer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57C45C0189399BC67CF4EA /* WineInterface+Installer.swift */; };
+		7E570AE7A01306AA7D18EFA9 /* LocalGameInstallerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57CDF24C79B3161E2DB331 /* LocalGameInstallerView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -330,6 +334,10 @@
 		7E575C28B4F2F9AC2B1D0E73 /* EngineIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineIntegrationTests.swift; sourceTree = "<group>"; };
 		7E573D8D79ADA4B57E15E078 /* SteamCMDParsingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SteamCMDParsingTests.swift; sourceTree = "<group>"; };
 		7E57D7BCD865490602AA810D /* GameEnvironmentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameEnvironmentTests.swift; sourceTree = "<group>"; };
+		7E572A926EA02B361B9052F1 /* InstallerScan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallerScan.swift; sourceTree = "<group>"; };
+		7E574BE2C4EACCA7882A2DFA /* InstallerScanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallerScanTests.swift; sourceTree = "<group>"; };
+		7E57C45C0189399BC67CF4EA /* WineInterface+Installer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WineInterface+Installer.swift"; sourceTree = "<group>"; };
+		7E57CDF24C79B3161E2DB331 /* LocalGameInstallerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalGameInstallerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -440,6 +448,7 @@
 				8DC19D5B88CA257AEEC7156F /* SteamGameManager.swift */,
 				6A1192842EC8D4FB005A3E05 /* GameManager.swift */,
 				6A11928C2ECA0114005A3E05 /* LocalGameManager.swift */,
+				7E572A926EA02B361B9052F1 /* InstallerScan.swift */,
 				6A11928E2ECA15AD005A3E05 /* EpicGamesGameManager.swift */,
 				6A2934BE2BFCFAFD0035CE4B /* Legendary */,
 			);
@@ -453,6 +462,7 @@
 				6A18E66F2EE6748400AA3B15 /* EpicGamesGameImportView.swift */,
 				6A18E6702EE6748400AA3B15 /* GameImportView.swift */,
 				6A18E6712EE6748400AA3B15 /* LocalGameImportView.swift */,
+				7E57CDF24C79B3161E2DB331 /* LocalGameInstallerView.swift */,
 			);
 			path = GameImportView;
 			sourceTree = "<group>";
@@ -505,6 +515,7 @@
 				6A2934C22BFCFAFD0035CE4B /* WineInterface.swift */,
 				6AA134C42EC30C7D00632FDE /* WineInterface+DXVK.swift */,
 				6A2934C32BFCFAFD0035CE4B /* WineInterface+Container.swift */,
+				7E57C45C0189399BC67CF4EA /* WineInterface+Installer.swift */,
 				6AE18E062EBE04BA00766258 /* WineInterface+Extensions.swift */,
 			);
 			path = Wine;
@@ -761,6 +772,7 @@
 				7E575C28B4F2F9AC2B1D0E73 /* EngineIntegrationTests.swift */,
 				7E573D8D79ADA4B57E15E078 /* SteamCMDParsingTests.swift */,
 				7E57D7BCD865490602AA810D /* GameEnvironmentTests.swift */,
+				7E574BE2C4EACCA7882A2DFA /* InstallerScanTests.swift */,
 			);
 			path = MythicTests;
 			sourceTree = "<group>";
@@ -961,6 +973,7 @@
 				6A1192852EC8D4FD005A3E05 /* GameManager.swift in Sources */,
 				6A2960FE2CE1017900917E90 /* NSApplication+Extensions.swift in Sources */,
 				6A11928D2ECA011C005A3E05 /* LocalGameManager.swift in Sources */,
+				7E57DC4ECA4EC65299EBE22E /* InstallerScan.swift in Sources */,
 				6A448E102CC4BC55001E9F47 /* GameCard+Extensions.swift in Sources */,
 				6A2935562BFCFAFD0035CE4B /* GameCard.swift in Sources */,
 				6A2935612BFCFAFD0035CE4B /* GameListView.swift in Sources */,
@@ -1004,6 +1017,7 @@
 				6A8080D52EA3611A00F10A00 /* OnboardingViewModel.swift in Sources */,
 				6A29353D2BFCFAFD0035CE4B /* LegendaryInterface.swift in Sources */,
 				6A2935422BFCFAFD0035CE4B /* WineInterface+Container.swift in Sources */,
+				7E5733670D8F1712F9FFD73F /* WineInterface+Installer.swift in Sources */,
 				6A29355B2BFCFAFD0035CE4B /* GameSettingsView.swift in Sources */,
 				6A6EE1872DBA651700870AC4 /* Migrator.swift in Sources */,
 				6A2935442BFCFAFD0035CE4B /* Global.swift in Sources */,
@@ -1050,6 +1064,7 @@
 				6ABEA9122ECB5CF3006F5182 /* GameOperation.swift in Sources */,
 				6A2935352BFCFAFD0035CE4B /* Bundle+Extensions.swift in Sources */,
 				6A18E6732EE6748400AA3B15 /* LocalGameImportView.swift in Sources */,
+				7E570AE7A01306AA7D18EFA9 /* LocalGameInstallerView.swift in Sources */,
 				6A18E6742EE6748400AA3B15 /* EpicGamesGameImportView.swift in Sources */,
 				6A18E6752EE6748400AA3B15 /* GameImportView.swift in Sources */,
 				6AE18E072EBE04C300766258 /* WineInterface+Extensions.swift in Sources */,
@@ -1083,6 +1098,7 @@
 				7E571E317317A6296659ABA0 /* EngineIntegrationTests.swift in Sources */,
 				7E57F2292D09452AD4A5CE54 /* SteamCMDParsingTests.swift in Sources */,
 				7E57DF08365BC5A9E6E87FDA /* GameEnvironmentTests.swift in Sources */,
+				7E57362EB50C33239B2E4EC6 /* InstallerScanTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

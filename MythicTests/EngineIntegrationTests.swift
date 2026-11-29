@@ -94,3 +94,39 @@ struct EngineIntegrationTests {
         #expect(outcomes.first?.result.hasPrefix("RESULT d3d11=PASS d3d12=PASS") == true, "\(outcomes.first?.description ?? "")")
     }
 }
+
+/// The "Install from .exe" flow with real Wine and an installer that hands off to a child process and exits
+/// at once (Tools/fake-installer). Opt-in like the suite above:
+///   TEST_RUNNER_MYTHIC_FAKE_INSTALLER=<path to fake-setup.exe> xcodebuild test -only-testing:MythicTests/InstallerIntegrationTests ...
+private let installerTestConfigured = ProcessInfo.processInfo.environment["MYTHIC_FAKE_INSTALLER"] != nil
+
+@Suite(.serialized, .enabled(if: installerTestConfigured, "set MYTHIC_FAKE_INSTALLER to run"))
+@MainActor
+struct InstallerIntegrationTests {
+    @Test(.timeLimit(.minutes(10)))
+    func waitsForTheRealInstallerAndFindsTheGame() async throws {
+        let installer = try #require(ProcessInfo.processInfo.environment["MYTHIC_FAKE_INSTALLER"].map { URL(filePath: $0) })
+        let base = FileManager.default.temporaryDirectory.appending(path: "MythicInstallerE2E-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        let container = try await Wine.createContainer(baseURL: base, name: "installer")
+        defer {
+            try? Wine.killAll(at: container.url)
+            try? Wine.deleteContainer(containerURL: container.url)
+            try? FileManager.default.removeItem(at: base)
+        }
+
+        let before = InstallerScan.executables(inContainerAt: container.url)
+        let started = Date.now
+        try await Wine.runInstaller(at: installer, containerURL: container.url)
+        let elapsed = Date.now.timeIntervalSince(started)
+
+        // the child installs after 3 s; returning sooner would mean we only waited for setup.exe
+        #expect(elapsed >= 3, "returned after \(elapsed) s")
+        let candidates = InstallerScan.newGameExecutables(before: before,
+                                                          after: InstallerScan.executables(inContainerAt: container.url))
+        #expect(candidates.first?.lastPathComponent == "FakeGame.exe", "\(candidates.map(\.path))")
+        #expect(!candidates.contains { $0.lastPathComponent.hasPrefix("unins") })
+        let first = try #require(candidates.first)
+        #expect(InstallerScan.suggestedTitle(for: first, inContainerAt: container.url) == "Fake Game")
+    }
+}
