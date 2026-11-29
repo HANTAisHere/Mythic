@@ -282,19 +282,92 @@ struct AnyGame: Codable, Equatable {
         // already-shipped builds from `.steam`, but it caps the blast radius at this one release
         // boundary and stops the next storefront from repeating it.
         let storefront = try? container.decodeIfPresent(Game.Storefront.self, forKey: .storefront)
+        let hasUnknownStorefront = storefront == nil && container.contains(.storefront)
 
         self.base = try {
             switch storefront {
             case .epicGames:    try EpicGamesGame(from: decoder)
             case .local:        try LocalGame(from: decoder)
             case .steam:        try SteamGame(from: decoder)
-            case nil:           try Game(from: decoder)
+            case nil:           try hasUnknownStorefront ? UnknownStorefrontGame(from: decoder) : Game(from: decoder)
             }
         }()
     }
 
     func encode(to encoder: Encoder) throws {
+        // written back exactly as read, so saving the library here can't strip another build's games
+        if let unknown = base as? UnknownStorefrontGame {
+            try unknown.storedEntry.encode(to: encoder)
+            return
+        }
         try base.encode(to: encoder)
+    }
+}
+
+/// A library entry from a storefront this build doesn't know -- written by a newer build, say.
+///
+/// It's readable as a plain `Game`, but re-encoding it as one would drop its storefront tag and every
+/// storefront-specific field, turning the newer build's game into an untyped entry for good. So the
+/// entry is kept exactly as stored and `AnyGame` writes that back. Edits made to it here aren't saved.
+final class UnknownStorefrontGame: Game {
+    /// Whether this build can show and act on a library entry. Unknown-storefront and bare `Game` entries
+    /// can't: `Game`'s launch/update/move are `fatalError`, so pressing Play on one would crash.
+    static func isActionable(_ game: Game) -> Bool {
+        !(game is UnknownStorefrontGame) && type(of: game) != Game.self
+    }
+
+    let storedEntry: PropertyListValue
+
+    required init(from decoder: Decoder) throws {
+        storedEntry = try PropertyListValue(from: decoder)
+        try super.init(from: decoder)
+    }
+}
+
+/// Any property-list value, decoded and re-encoded without interpretation.
+enum PropertyListValue: Codable, Equatable, Sendable {
+    case bool(Bool)
+    case integer(Int)
+    case real(Double)
+    case string(String)
+    case date(Date)
+    case data(Data)
+    case array([PropertyListValue])
+    case dictionary([String: PropertyListValue])
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let value = try? container.decode([String: PropertyListValue].self) {
+            self = .dictionary(value)
+        } else if let value = try? container.decode([PropertyListValue].self) {
+            self = .array(value)
+        } else if let value = try? container.decode(Bool.self) {
+            self = .bool(value)
+        } else if let value = try? container.decode(Int.self) {
+            self = .integer(value)
+        } else if let value = try? container.decode(Double.self) {
+            self = .real(value)
+        } else if let value = try? container.decode(Date.self) {
+            self = .date(value)
+        } else if let value = try? container.decode(Data.self) {
+            self = .data(value)
+        } else {
+            self = .string(try container.decode(String.self))
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .bool(let value):          try container.encode(value)
+        case .integer(let value):       try container.encode(value)
+        case .real(let value):          try container.encode(value)
+        case .string(let value):        try container.encode(value)
+        case .date(let value):          try container.encode(value)
+        case .data(let value):          try container.encode(value)
+        case .array(let value):         try container.encode(value)
+        case .dictionary(let value):    try container.encode(value)
+        }
     }
 }
 

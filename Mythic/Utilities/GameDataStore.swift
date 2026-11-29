@@ -97,6 +97,7 @@ import OSLog
     private var cancellables: Set<AnyCancellable> = .init()
 
     var recent: Game? {
+        let library = library.filter(UnknownStorefrontGame.isActionable)
         guard !library.allSatisfy({ $0.lastLaunched == nil }) else { return nil }
 
         return library.max {
