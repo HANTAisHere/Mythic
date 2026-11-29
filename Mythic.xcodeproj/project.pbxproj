@@ -941,7 +941,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
+			shellScript = "# Fork builds don't use Firebase; the upload otherwise hangs and piles up, one per build.\nif [ \"$PRODUCT_BUNDLE_IDENTIFIER\" != \"xyz.blackxfiied.Mythic\" ]; then exit 0; fi\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
 		};
 		6E47429A2B0A85C4004FA8A8 /* SwiftLint */ = {
 			isa = PBXShellScriptBuildPhase;
