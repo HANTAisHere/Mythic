@@ -35,3 +35,30 @@ struct EpicSignInPageTests {
         #expect(EpicInterceptorWebView.isRedirectEndpoint(URL(string: url)) == expected)
     }
 }
+
+/// Codes pasted back from a browser sign-in; all values are fake.
+struct BrowserSignInCodeTests {
+    @Test func wholeRedirectPage() {
+        let page = #"{"warning":"Do not share this code with any 3rd party service.","redirectUrl":"https://localhost/launcher/authorized?code=abc","authorizationCode":"0123456789abcdef0123456789abcdef","exchangeCode":null,"sid":null,"ssoV2Enabled":true}"#
+        #expect(BrowserSignInSheet.authorizationCode(from: page) == "0123456789abcdef0123456789abcdef")
+    }
+
+    @Test func pageWithSurroundingText() {
+        let page = "Raw Data  Headers\n{\"authorizationCode\":\"0123456789abcdef0123456789abcdef\"}\n"
+        #expect(BrowserSignInSheet.authorizationCode(from: page) == "0123456789abcdef0123456789abcdef")
+    }
+
+    @Test func bareCode() {
+        #expect(BrowserSignInSheet.authorizationCode(from: "  0123456789abcdef0123456789abcdef\n") == "0123456789abcdef0123456789abcdef")
+    }
+
+    @Test(arguments: [
+        #"{"redirectUrl":"https://localhost/launcher/authorized","authorizationCode":null,"exchangeCode":null}"#,
+        "",
+        "hello",
+        "not a code with spaces in it at all"
+    ])
+    func rejectsInputWithoutACode(text: String) {
+        #expect(BrowserSignInSheet.authorizationCode(from: text) == nil)
+    }
+}

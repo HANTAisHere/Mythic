@@ -21,6 +21,7 @@ struct EpicWebAuthView: View {
     @State private var isSigninErrorPresented: Bool = false
     @State private var signInError: Error?
     @State private var authKey: String = .init()
+    @State private var isBrowserSignInPresented: Bool = false
 
     var body: some View {
         EpicInterceptorWebView(viewModel: viewModel, isWebAuthViewBlurred: $isBlurred, completion: { authKey = $0 })
@@ -48,6 +49,25 @@ struct EpicWebAuthView: View {
             } message: {
                 Text(signInError?.localizedDescription ?? "An unknown error occurred.")
             }
+            // the embedded view can't offer Keychain passwords or passkeys for google.com and other providers:
+            // macOS only autofills credentials in an app for sites that list that app. A real browser can.
+            .safeAreaInset(edge: .bottom) {
+                HStack {
+                    Text("Want to use your saved passwords or passkeys?")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Sign In with Browser…") { isBrowserSignInPresented = true }
+                }
+                .font(.callout)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                .background(.bar)
+            }
+            .sheet(isPresented: $isBrowserSignInPresented) {
+                BrowserSignInSheet(isPresented: $isBrowserSignInPresented) { code in
+                    authKey = code
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     if isWorking {
@@ -74,6 +94,71 @@ struct EpicWebAuthView: View {
 
             withAnimation { isWorking = false }
         }
+    }
+}
+
+/// Sign in through the user's own browser, where Keychain, passkeys and every provider work, then paste
+/// the result back. This is how Legendary itself signs in.
+struct BrowserSignInSheet: View {
+    @Binding var isPresented: Bool
+    let completion: (String) -> Void
+
+    @State private var pasted: String = .init()
+
+    private var code: String? { Self.authorizationCode(from: pasted) }
+
+    /// Accepts the whole page Epic shows after sign-in (`{"authorizationCode":"…", …}`) or just the code.
+    nonisolated static func authorizationCode(from text: String) -> String? {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let start = text.firstIndex(of: "{"), let end = text.lastIndex(of: "}"), start < end,
+           let data = String(text[start...end]).data(using: .utf8),
+           let json = try? JSON(data: data) {
+            return json["authorizationCode"].string.flatMap { $0.isEmpty ? nil : $0 }
+        }
+        let isBareCode = text.count >= 20 && text.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
+        return isBareCode ? text : nil
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Sign In with Browser")
+                .font(.title2.bold())
+
+            Text("""
+                1. Open the Epic Games sign-in page in your browser and sign in.
+                2. You'll land on a page of text that contains "authorizationCode".
+                3. Copy that whole page, or just the code, and paste it below.
+                """)
+
+            Button("Open Sign-In Page in Browser", systemImage: "safari") {
+                NSWorkspace.shared.open(EpicInterceptorWebView.signInURL)
+            }
+
+            TextField("Paste the page or code here", text: $pasted, axis: .vertical)
+                .lineLimit(3...6)
+                .textFieldStyle(.roundedBorder)
+                .monospaced()
+
+            if !pasted.isEmpty && code == nil {
+                Text("No authorization code found. If it says \"authorizationCode\":null, sign in again and paste the new page.")
+                    .font(.callout)
+                    .foregroundStyle(.red)
+            }
+
+            HStack {
+                Spacer()
+                Button("Cancel") { isPresented = false }
+                Button("Sign In") {
+                    guard let code else { return }
+                    isPresented = false
+                    completion(code)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(code == nil)
+            }
+        }
+        .padding()
+        .frame(width: 520)
     }
 }
 
@@ -169,10 +254,10 @@ struct EpicInterceptorWebView: NSViewRepresentable {
 
     /// Epic's sign-in page, returning to the redirect endpoint that shows the authorization code as JSON.
     /// This is where https://legendary.gl/epiclogin forwards to; loading it directly drops a hop.
-    static let signInURL = URL(string: "https://www.epicgames.com/id/login?redirectUrl=https%3A%2F%2Fwww.epicgames.com%2Fid%2Fapi%2Fredirect%3FclientId%3D34a02cf8f4414e29b15921876da36f9a%26responseType%3Dcode")!
+    nonisolated static let signInURL = URL(string: "https://www.epicgames.com/id/login?redirectUrl=https%3A%2F%2Fwww.epicgames.com%2Fid%2Fapi%2Fredirect%3FclientId%3D34a02cf8f4414e29b15921876da36f9a%26responseType%3Dcode")!
 
     /// The page that carries the authorization code. Only this page is parsed.
-    static func isRedirectEndpoint(_ url: URL?) -> Bool {
+    nonisolated static func isRedirectEndpoint(_ url: URL?) -> Bool {
         guard let url, let host = url.host() else { return false }
         return (host == "epicgames.com" || host.hasSuffix(".epicgames.com")) && url.path() == "/id/api/redirect"
     }
