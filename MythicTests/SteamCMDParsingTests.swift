@@ -173,3 +173,36 @@ struct SteamSignOutTests {
         #expect(exists("steamapps/common/Game/Game.exe"))
     }
 }
+
+/// SteamCMD's console log on a first sign-in with emailed Steam Guard (real output, 2026-11-29, user
+/// name removed). The prompt never reached stdout, so it's read from here.
+struct SteamGuardConsoleLogTests {
+    static let firstSignIn = """
+        [2026-11-29 15:31:07] Cached credentials not found.
+        [2026-11-29 15:31:07] \("")
+        password: \("")
+        [2026-11-29 15:31:07] \("")
+        Proceeding with login using username/password.
+        [2026-11-29 15:31:07] Logging in user 'someone' [U:1:0] to Steam Public...
+        [2026-11-29 15:31:11] \("")
+        This computer has not been authenticated for your account using Steam Guard.
+        [2026-11-29 15:31:11] Please check your email for the message from Steam, and enter the Steam Guard
+         code from that message.
+        You can also enter this code at any time using 'set_steam_guard_code'
+         at the console.
+        Steam Guard code:
+        """
+
+    @Test func emailedCodePromptIsFound() {
+        #expect(SteamCMD.containsCodePrompt(Self.firstSignIn))
+    }
+
+    @Test func passwordPromptAloneIsNotACodePrompt() {
+        // logged on every sign-in, and answered on stdin
+        #expect(!SteamCMD.containsCodePrompt("[2026-11-29 15:31:07] \npassword: \nProceeding with login using username/password."))
+    }
+
+    @Test func mobileApprovalIsNotACodePrompt() {
+        #expect(!SteamCMD.containsCodePrompt("Please confirm the login in the Steam Mobile app on your phone.\nWaiting for confirmation..."))
+    }
+}

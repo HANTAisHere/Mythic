@@ -190,6 +190,43 @@ final class SteamCMD {
     }
 
     /// Answers SteamCMD's stdin prompts, and refuses to answer the same one forever.
+    /// SteamCMD's console log, which it appends to as it runs (unlike its buffered stdout).
+    static var consoleLogURL: URL { directory.appending(path: "logs/console_log.txt") }
+
+    private static func consoleLogSize() -> UInt64 {
+        ((try? FileManager.default.attributesOfItem(atPath: consoleLogURL.path(percentEncoded: false)))?[.size] as? NSNumber)?
+            .uint64Value ?? 0
+    }
+
+    /// Polls the console log from `offset` until a Steam Guard / two-factor prompt appears (`true`) or the
+    /// task is cancelled (`false`).
+    private static func waitForCodePrompt(inConsoleLogFrom offset: UInt64) async -> Bool {
+        var position = offset
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard let handle = try? FileHandle(forReadingFrom: consoleLogURL) else { continue }
+            defer { try? handle.close() }
+            let size = (try? handle.seekToEnd()) ?? 0
+            if size < position { position = 0 } // rotated since the run began
+            guard size > position else { continue }
+            try? handle.seek(toOffset: position)
+            guard let data = try? handle.readToEnd(), let text = String(data: data, encoding: .utf8) else { continue }
+            position = size
+            if containsCodePrompt(text) { return true }
+        }
+        return false
+    }
+
+    /// Whether SteamCMD console output asks for a Steam Guard or two-factor code.
+    static func containsCodePrompt(_ text: String) -> Bool {
+        text.split(whereSeparator: \.isNewline).contains { line in
+            switch SteamCMDOutput.classify(String(line)) {
+            case .prompt(.steamGuardCode), .prompt(.twoFactorCode): true
+            default: false
+            }
+        }
+    }
+
     /// Lets the output handler stop SteamCMD when it's waiting for input that will never come.
     private final class RunningProcess: @unchecked Sendable {
         private let process: Process
@@ -327,6 +364,9 @@ final class SteamCMD {
         await SessionGate.shared.acquire()
         defer { Task { await SessionGate.shared.release() } }
 
+        // read only what this run writes to the console log
+        let consoleLogOffset = consoleLogSize()
+
         let process = try prepareProcess(commands: commands,
                                          installDirectory: installDirectory,
                                          credentials: credentials,
@@ -340,6 +380,25 @@ final class SteamCMD {
         // while it is running. The previous arrangement handed the process back to the caller *after*
         // the await returned, so its cancellation handler had nothing to interrupt.
         let running: RunningProcess = .init(process)
+
+        // The same code prompts, read from SteamCMD's own console log, which it writes as it goes. On a first
+        // sign-in with emailed Steam Guard the prompt never arrived on stdout, so this is what notices it.
+        // (Only code prompts: "password:" is logged on every sign-in and is answered on stdin.)
+        let isAccountSignIn = credentials.map { $0.username != Credentials.anonymous.username } ?? false
+        let codeWasGiven = credentials?.steamGuardCode?.isEmpty == false
+        let codeWatch: Task<Void, Never>? = isAccountSignIn ? Task.detached {
+            guard await waitForCodePrompt(inConsoleLogFrom: consoleLogOffset) else { return }
+            // with a code given up front, give SteamCMD a moment to use it before calling it refused
+            if codeWasGiven {
+                try? await Task.sleep(for: .seconds(8))
+                guard !Task.isCancelled, !outcome.loginSucceeded else { return }
+            }
+            // without a code, or with one Steam refused: either way the user has to give us one
+            outcome.record(.twoFactorRequired)
+            running.stop()
+        } : nil
+        defer { codeWatch?.cancel() }
+
         try await withTaskCancellationHandler {
             try await process.runStreamed(throwsOnChunkError: false) { chunk in
             let line = SteamCMDOutput.classify(chunk.output)
@@ -499,6 +558,12 @@ final class SteamCMD {
         }
 
         if let credentials {
+            // SteamCMD's prompts can sit unflushed in its stdout buffer when it writes to a pipe, so a code
+            // answered at "Steam Guard code:" may never get its chance. Its own hint -- "You can also enter
+            // this code at any time using 'set_steam_guard_code'" -- lets us hand it over before logging in.
+            if let code = credentials.steamGuardCode, !code.isEmpty {
+                arguments += ["+set_steam_guard_code", code]
+            }
             arguments += ["+login", credentials.username]
         }
 
