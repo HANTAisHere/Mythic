@@ -24,6 +24,7 @@ struct GameSettingsView: View {
     @State private var isFileSectionExpanded: Bool = true
     @State private var isContainerSectionExpanded: Bool = true
     @State private var isGameSectionExpanded: Bool = true
+    @State private var isDiagnosticsSectionExpanded: Bool = true
     @State private var isThumbnailURLChangeSheetPresented: Bool = false
     
     var body: some View {
@@ -160,6 +161,13 @@ struct GameSettingsView: View {
 
                                 GameCard.Buttons.VerificationButton(game: $game, withLabel: true)
                             }
+                        }
+
+                        // MARK: - Performance and diagnostics (per game, on top of the container)
+                        Section("Performance & Diagnostics", isExpanded: $isDiagnosticsSectionExpanded) {
+                            GameOverridePicker(title: "Performance HUD", game: $game, setting: .performanceHUD)
+                            GameOverridePicker(title: "Advanced Vector Extensions (AVX2)", game: $game, setting: .avx2)
+                            LaunchLogsView(gameID: game.id)
                         }
 
                         // MARK: - File section
@@ -391,6 +399,80 @@ extension GameSettingsView {
                 }
             }
         }
+    }
+}
+
+/// A container setting this game can override. Stored as the game's own environment variables, which
+/// `Game.launchEnvironment` already puts on top of the container's.
+enum GameSettingOverride {
+    case performanceHUD
+    case avx2
+
+    enum Choice: Hashable { case containerDefault, on, off }
+
+    /// Each variable and its on/off values.
+    nonisolated var variables: [(key: String, on: String, off: String)] {
+        switch self {
+        // Metal HUD for D3DMetal and native games, DXVK's own HUD when the container uses DXVK
+        case .performanceHUD: [("MTL_HUD_ENABLED", "1", "0"), ("DXVK_HUD", "full", "0")]
+        case .avx2:           [("ROSETTA_ADVERTISE_AVX", "1", "0")]
+        }
+    }
+
+    nonisolated func choice(in environment: [String: String]) -> Choice {
+        guard let first = variables.first, let value = environment[first.key] else { return .containerDefault }
+        return value == first.on ? .on : .off
+    }
+
+    nonisolated func apply(_ choice: Choice, to environment: inout [String: String]) {
+        for variable in variables {
+            switch choice {
+            case .containerDefault: environment.removeValue(forKey: variable.key)
+            case .on:               environment[variable.key] = variable.on
+            case .off:              environment[variable.key] = variable.off
+            }
+        }
+    }
+}
+
+struct GameOverridePicker: View {
+    let title: LocalizedStringKey
+    @Binding var game: Game
+    let setting: GameSettingOverride
+
+    var body: some View {
+        Picker(title, selection: Binding(
+            get: { setting.choice(in: game.environmentVariables) },
+            set: { setting.apply($0, to: &game.environmentVariables) }
+        )) {
+            Text("Container Default").tag(GameSettingOverride.Choice.containerDefault)
+            Text("On").tag(GameSettingOverride.Choice.on)
+            Text("Off").tag(GameSettingOverride.Choice.off)
+        }
+    }
+}
+
+/// This game's recent launch logs (see `GameLaunchLog`).
+struct LaunchLogsView: View {
+    let gameID: String
+    @State private var logs: [URL] = []
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text("Launch Logs")
+                Text(logs.first.map { "Last: \($0.deletingPathExtension().lastPathComponent) · \(logs.count) kept" }
+                     ?? String(localized: "None yet. A log is written each time the game is launched."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let latest = logs.first {
+                Button("Open Latest") { NSWorkspace.shared.open(latest) }
+                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([latest]) }
+            }
+        }
+        .task { logs = GameLaunchLog.logs(forGameID: gameID) }
     }
 }
 

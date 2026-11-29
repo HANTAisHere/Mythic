@@ -58,3 +58,29 @@ struct GameEnvironmentTests {
         #expect(EnvironmentVariablesEditor.parse(text) == nil)
     }
 }
+
+/// Per-game Performance HUD / AVX2 (M6), stored as the game's own environment variables.
+struct GameSettingOverrideTests {
+    @Test func performanceHUDSetsBothHUDs() {
+        var environment: [String: String] = ["SteamDeck": "1"]
+        GameSettingOverride.performanceHUD.apply(.on, to: &environment)
+        #expect(environment == ["SteamDeck": "1", "MTL_HUD_ENABLED": "1", "DXVK_HUD": "full"])
+        #expect(GameSettingOverride.performanceHUD.choice(in: environment) == .on)
+
+        GameSettingOverride.performanceHUD.apply(.off, to: &environment)
+        #expect(environment["MTL_HUD_ENABLED"] == "0")
+        #expect(GameSettingOverride.performanceHUD.choice(in: environment) == .off)
+
+        GameSettingOverride.performanceHUD.apply(.containerDefault, to: &environment)
+        #expect(environment == ["SteamDeck": "1"])
+        #expect(GameSettingOverride.performanceHUD.choice(in: environment) == .containerDefault)
+    }
+
+    @Test func overrideWinsOverTheContainer() {
+        var game: [String: String] = [:]
+        GameSettingOverride.avx2.apply(.off, to: &game)
+        let environment = Game.launchEnvironment(base: ["ROSETTA_ADVERTISE_AVX": "1", "WINEMSYNC": "1"], game: game)
+        #expect(environment["ROSETTA_ADVERTISE_AVX"] == "0")
+        #expect(environment["WINEMSYNC"] == "1")
+    }
+}
