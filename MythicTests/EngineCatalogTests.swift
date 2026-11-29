@@ -216,3 +216,30 @@ struct GPTKImportTests {
         }
     }
 }
+
+/// The real recommended engine archive through the whole install, verified against the SHA-256 GitHub
+/// publishes. Opt-in (437 MB): TEST_RUNNER_MYTHIC_WINECX_ARCHIVE=<Libraries.tar.gz of winecx-gptk runtime-v4.8.1>
+private let realArchive = ProcessInfo.processInfo.environment["MYTHIC_WINECX_ARCHIVE"]
+
+@Suite(.enabled(if: realArchive != nil, "set MYTHIC_WINECX_ARCHIVE to run"))
+@MainActor
+struct RealEngineInstallTests {
+    @Test(.timeLimit(.minutes(10)))
+    func installsTheRecommendedEngine() async throws {
+        let defaults = try WineEngineTests.defaults()
+        let entry = try #require(EngineCatalog.entries.first { $0.id == "winecx-gptk" })
+        let published = try #require(try EngineCatalogTests.resolve("winecx-gptk", fixture: "dappermint_winecx-gptk-releases.json"))
+        // same version and checksum, served from the local copy
+        let release = EngineCatalog.Release(version: published.version, downloadURL: URL(filePath: try #require(realArchive)),
+                                            size: published.size, sha256: published.sha256, published: published.published)
+
+        let engine = try await EngineInstaller.install(entry, release: release, in: defaults)
+        defer { try? WineEngine.remove(id: engine.id, in: defaults) }
+
+        #expect(engine.isAvailable)
+        #expect(engine.versionString()?.hasPrefix("wine-11.") == true, "\(engine.versionString() ?? "nil")")
+        #expect(engine.wineExecutableURL?.lastPathComponent == "wine64")
+        #expect(GPTKImport.hasUnixCallDispatcher(engine: engine))   // D3DMetal 4 can go in
+        #expect(!engine.hasD3DMetal)                                  // but isn't bundled
+    }
+}

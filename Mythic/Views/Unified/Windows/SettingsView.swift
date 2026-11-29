@@ -596,6 +596,109 @@ extension SettingsView {
         }
     }
 
+    /// Engines Mythic can download and install (`EngineCatalog`).
+    struct EngineCatalogSection: View {
+        /// Called after an install, so the engine list above refreshes.
+        var onInstalled: () -> Void
+
+        @State private var releases: [String: Result<EngineCatalog.Release, Error>] = [:]
+        @State private var stages: [String: EngineInstaller.Stage] = [:]
+        @State private var installing: Set<String> = []
+        @State private var installError: Error?
+        @State private var isExpanded = true
+
+        /// The installed managed engine for an entry, if any.
+        private func installed(_ entry: EngineCatalog.Entry) -> WineEngine? {
+            WineEngine.added().last { $0.managedDirectory?.lastPathComponent.hasPrefix("\(entry.id)-") == true }
+        }
+
+        var body: some View {
+            Section("Get Engines", isExpanded: $isExpanded) {
+                ForEach(EngineCatalog.entries) { entry in
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack {
+                                Text(entry.name)
+                                if entry.isRecommended { SubscriptedTextView("Recommended") }
+                            }
+                            Text(entry.summary)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(detail(for: entry))
+                                .font(.footnote)
+                                .foregroundStyle(.tertiary)
+                        }
+                        Spacer()
+                        action(for: entry)
+                    }
+                }
+            }
+            .task {
+                for entry in EngineCatalog.entries where releases[entry.id] == nil {
+                    do { releases[entry.id] = .success(try await EngineCatalog.latestRelease(for: entry)) } catch {
+                        releases[entry.id] = .failure(error)
+                    }
+                }
+            }
+            .alert("Unable to install engine.", isPresented: .constant(installError != nil), presenting: installError) { _ in
+                Button("OK") { installError = nil }
+            } message: { error in
+                Text([error.localizedDescription, (error as? LocalizedError)?.failureReason]
+                    .compactMap { $0 }.joined(separator: "\n"))
+            }
+        }
+
+        private func detail(for entry: EngineCatalog.Entry) -> String {
+            var parts: [String] = []
+            if let engine = installed(entry) { parts.append(String(localized: "Installed: \(engine.name)")) }
+            switch releases[entry.id] {
+            case .success(let release)?:
+                let size = release.size.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) }
+                parts.append(String(localized: "Latest: \(release.version)") + (size.map { " · \($0)" } ?? ""))
+            case .failure?: parts.append(String(localized: "Couldn't check for releases"))
+            case nil: parts.append(String(localized: "Checking…"))
+            }
+            return parts.joined(separator: " · ")
+        }
+
+        @ViewBuilder private func action(for entry: EngineCatalog.Entry) -> some View {
+            if let stage = stages[entry.id] {
+                switch stage {
+                case .downloading(let fraction):
+                    ProgressView(value: fraction).frame(width: 90)
+                case .verifying: Text("Verifying…").foregroundStyle(.secondary)
+                case .unpacking: Text("Unpacking…").foregroundStyle(.secondary)
+                case .registering: Text("Finishing…").foregroundStyle(.secondary)
+                }
+            } else if case .success(let release)? = releases[entry.id] {
+                let current = installed(entry)
+                let isCurrent = current?.managedDirectory?.lastPathComponent.hasSuffix("-\(release.version)") == true
+                if !isCurrent {
+                    Button(current == nil ? "Install" : "Update") { install(entry, release) }
+                }
+            }
+        }
+
+        private func install(_ entry: EngineCatalog.Entry, _ release: EngineCatalog.Release) {
+            stages[entry.id] = .downloading(fraction: 0)
+            installing.insert(entry.id)
+            Task {
+                do {
+                    _ = try await EngineInstaller.install(entry, release: release) { stage in
+                        // progress can arrive after the install returned; don't resurrect a finished row
+                        Task { @MainActor in if installing.contains(entry.id) { stages[entry.id] = stage } }
+                    }
+                    onInstalled()
+                } catch {
+                    installError = error
+                }
+                installing.remove(entry.id)
+                stages[entry.id] = nil
+            }
+        }
+    }
+
     /// Wine builds besides the Mythic Engine that containers can run on.
     struct OtherEnginesSection: View {
         @State private var engines: [WineEngine] = WineEngine.added()
@@ -603,6 +706,9 @@ extension SettingsView {
         @State private var isImporterPresented: Bool = false
         @State private var addError: Error?
         @State private var isExpanded: Bool = true
+        @State private var gptkTarget: WineEngine?
+        @State private var gptkError: Error?
+        @State private var isImportingGPTK = false
 
         var body: some View {
             Section("Other Engines", isExpanded: $isExpanded) {
@@ -623,6 +729,9 @@ extension SettingsView {
 
                         if engine.hasD3DMetal {
                             SubscriptedTextView("D3DMetal")
+                        } else if engine.isAvailable {
+                            Button("Add D3DMetal…") { gptkTarget = engine }
+                                .help("Import D3DMetal from Apple's Game Porting Toolkit download.")
                         }
 
                         Button("Remove", systemImage: "minus.circle") {
@@ -659,6 +768,32 @@ extension SettingsView {
                     addError = error
                 }
             }
+            .fileImporter(isPresented: .init(get: { gptkTarget != nil && !isImportingGPTK }, set: { if !$0 && !isImportingGPTK { gptkTarget = nil } }),
+                          allowedContentTypes: [.diskImage, .folder],
+                          allowsMultipleSelection: false) { result in
+                guard let target = gptkTarget, case .success(let urls) = result, let url = urls.first else { gptkTarget = nil; return }
+                isImportingGPTK = true
+                Task {
+                    do { try await GPTKImport.importD3DMetal(from: url, into: target) } catch { gptkError = error }
+                    isImportingGPTK = false
+                    gptkTarget = nil
+                    engines = WineEngine.added()
+                }
+            }
+            .overlay {
+                if isImportingGPTK {
+                    ProgressView("Importing D3DMetal…").padding().background(.regularMaterial, in: .rect(cornerRadius: 10))
+                }
+            }
+            .alert("Unable to import D3DMetal.", isPresented: .constant(gptkError != nil), presenting: gptkError) { _ in
+                Button("OK") { gptkError = nil }
+            } message: { error in
+                Text([error.localizedDescription, (error as? LocalizedError)?.recoverySuggestion]
+                    .compactMap { $0 }.joined(separator: "\n"))
+            }
+
+            EngineCatalogSection { engines = WineEngine.added() }
+
             .alert("Unable to add engine.", isPresented: .constant(addError != nil), presenting: addError) { _ in
                 Button("OK") { addError = nil }
             } message: { error in
